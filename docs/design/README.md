@@ -2,6 +2,37 @@
 
 > "The task manager that helps you let go"
 
+This repository owns the design system. It is the source of truth for every visual rule in the app and on the website.
+
+## How to use it
+
+**Visual changes start here.** Change a colour, token, component look, icon meaning or new component in this folder first, then apply it to the Swift code in the same PR (title prefix `[Design]`). A layout fix that already follows these rules doesn't need a change here.
+
+### What's binding
+
+| Path | Status |
+|------|--------|
+| `README.md` (this file), `colors_and_type.css`, `preview/` | **Rules.** Follow them; the code must match. |
+| `designs/` | **Proposals.** Build only when asked. Mark them shipped or rejected once decided. |
+| `ui_kits/ios_app/` | **Reference mock** of the whole app. Don't copy its layout or structure into SwiftUI. |
+| `assets/`, `images/`, `logo/`, `uploads/` | Raw material (logos, screenshots). |
+| `_ds_bundle.js`, `_ds_manifest.json`, `manifest.json`, `CLAUDE-DESIGN-EXPORT.md` | Leftovers from the original Claude Design export. Not used. |
+
+### Where the code mirrors it
+
+| Design system | Swift |
+|---------------|-------|
+| Colour tokens in `colors_and_type.css` | `tdgCore/Sources/tdgCoreWidget/Helpers/ColorRelated.swift` (checked by `DesignSystemColorSyncTests`) |
+| SF Symbol table below | `tdgCore/Sources/tdgCoreWidget/Helpers/IconsRelated.swift` |
+| Tag chip (`.tdg-tag`) | `tdgCore/Sources/tdgCoreMain/Presentation/TagView.swift` |
+
+The app uses SwiftUI Dynamic Type and HIG spacing. The px values in this folder describe the web and the previews; translate them into idiomatic SwiftUI rather than matching them pixel for pixel.
+
+### Open proposals (not shipped)
+
+- **Amber priority colour.** Change `--color-state-priority` from `#E8900A` / `#F5A623` (dark) to amber `#E6A012` / `#F5BB2E`, so priority reads further from the brand orange.
+- **Tag chip v2.** Add a border and bump the padding and selected weight; see *Tags / Labels → Proposed v2* below and `preview/components-tags-macos.html`.
+
 ## Company & Product Overview
 
 **Vithanco** is a one-person software company by Klaus Kneupner. The flagship product is **Three Daily Goals** — a productivity app for iPhone, iPad, and Mac (iOS 18+, macOS 15+) sold as a $19.99 one-time purchase on the App Store.
@@ -10,7 +41,7 @@ The core philosophy: instead of emptying an infinite "bucket" of tasks, treat yo
 
 ### Key Concepts
 - **Three Daily Goals**: Pick 3 priority tasks each day
-- **Compass Check**: A customizable 5-step daily review ritual (noon-to-noon planning)
+- **Compass Check**: A daily review ritual of up to 10 steps, each of which can be switched on or off (noon-to-noon planning)
 - **Graveyard**: Tasks auto-archived after 30 days of inactivity
 - **Energy-Effort Matrix**: Categorize tasks by energy and effort (instead of Eisenhower urgency/importance)
 - **Streak**: Gamified daily check-in counter
@@ -84,12 +115,19 @@ Calm, grounded, anti-anxiety. Productivity without pressure. Philosophical but p
 - **Neutral scale**: #FAFAFA → #424242 (9-step Material-inspired scale)
 
 ### Task State Colors (semantic)
-- Priority: `Color.orange` (system orange)
-- Open: `Color.blue` (system blue)  
-- Pending: `Color.yellow` (system yellow)
-- Closed: `Color.green` at 70% opacity
-- Dead/Graveyard: `Color.brown` (system brown)
-- Due Soon: `Color.red`
+Muted versions of the system colours, adaptive for light / dark:
+
+| State | Swift | Light | Dark |
+|-------|-------|-------|------|
+| Priority | `Color.priority` | `#E8900A` | `#F5A623` |
+| Open | `Color.open` | `#3B82C4` | `#5B9FE0` |
+| Pending | `Color.pendingResponse` | `#B59A00` | `#D4B800` |
+| Closed | `Color.closed` | `#4A9E6A` | `#5DC389` |
+| Dead/Graveyard | `Color.dead` | `#8C7058` | `#A8896C` |
+| Due Soon | `Color.dueSoon` | `#D94F47` | `#F06B63` |
+
+### List Background Tints (light mode only)
+Each state's list container gets a faint tint: `listBgPriority #FFF8EE`, `listBgOpen #EEF4FF`, `listBgPending #FFFBEE`, `listBgClosed #EEFFF3`, `listBgDead #F5F0EA`.
 
 ### Energy-Effort Matrix Colors (muted pastels)
 - Deep Work: `#B4A5D5` (soft lavender)
@@ -104,7 +142,7 @@ Calm, grounded, anti-anxiety. Productivity without pressure. Philosophical but p
 - No display or serif fonts used anywhere
 
 ### Backgrounds & Surfaces
-- Clean white backgrounds; no gradients in the app
+- Clean white backgrounds plus the faint state tints on list containers; no gradients in the app
 - Website uses white background only
 - Cards use `neutral50` (#FAFAFA) light / `neutral800` (#424242) dark
 - **No full-bleed imagery**, no textures, no patterns
@@ -132,7 +170,18 @@ Calm, grounded, anti-anxiety. Productivity without pressure. Philosophical but p
 - Tags: `border-radius: 4px` (see Tags / Labels)
 
 ### Tags / Labels
-One canonical chip everywhere tags appear (task labels, the macOS label picker, and filter bars). **Always a small rounded rect (radius 4px) — never a pill.** Pills (radius ~20px) are reserved for buttons. Two states only, both in the brand-orange family — **never blue** (blue is the Open task-state color; reusing it for tags is a semantic collision):
+One canonical chip everywhere tags appear (task labels, the macOS label picker, and filter bars). **Always a small rounded rect (radius 4px) — never a pill.** Pills (radius ~20px) are reserved for buttons. Two states only, both in the brand-orange family — **never blue** (blue is the Open task-state color; reusing it for tags is a semantic collision).
+
+**Shipped** (`TagView.swift`, `.tdg-tag`):
+
+| State | Background | Border | Text | Weight |
+|-------|-----------|--------|------|--------|
+| **Default** | `Color.accent.opacity(0.1)` | none | `#B84509` light / accent at 90% dark | medium |
+| **Selected** | `Color.accent` (solid) | none | white | medium |
+
+Padding 2pt vertical × 8pt horizontal, radius 4, `.caption` font. On macOS the chip scales to 1.02 on hover.
+
+**Proposed v2** (not shipped):
 
 | State | Use | Background | Border | Text | Weight |
 |-------|-----|-----------|--------|------|--------|
@@ -141,7 +190,7 @@ One canonical chip everywhere tags appear (task labels, the macOS label picker, 
 
 - Box is identical in both states: `padding: 4px 11px`, `border-radius: 4px`, `font-size: 12px`. Only fill, text color, and weight change.
 - Color carries meaning: in the macOS label picker, **solid = already on the task**, tint = available — so you can see a task's labels at a glance instead of a wall of identical grey chips (the current shipping default to fix).
-- SwiftUI: `Color.tdgBrand = Color(red: 234/255, green: 88/255, blue: 12/255)`; default fill `.opacity(0.09)`, border `.opacity(0.28)`; selected fill solid. See `preview/components-tags-macos.html` for a drop-in `TagChip` view.
+- SwiftUI: `Color.accent` (`#EA580C`); default fill `.opacity(0.09)`, border `.opacity(0.28)`; selected fill solid. See `preview/components-tags-macos.html` for a drop-in `TagChip` view.
 
 
 ### Animations
@@ -221,8 +270,12 @@ Located in `assets/`:
 
 ```
 README.md                    ← This file
-SKILL.md                     ← Claude Code skill descriptor
+SKILL.md                     ← Agent skill (symlinked from .agents/skills/three-daily-goals-design)
 colors_and_type.css          ← CSS design tokens (colors, type, spacing)
+
+designs/
+  Add & Done Proposals.html  ← Proposal, shipped (33194e1)
+  hover-preview.html/.jsx    ← Proposal, shipped (4604b11)
 
 assets/
   logo.svg                   ← Primary logo SVG
@@ -250,7 +303,7 @@ preview/
   components-tasks.html      ← Task row components
   components-states.html     ← State badges + indicators
   components-buttons.html    ← Button variants
-  components-tags-macos.html ← Tag treatment on macOS (label picker, filter bar) + SwiftUI TagChip
+  components-tags-macos.html ← Proposed tag chip v2 on macOS (label picker, filter bar) + SwiftUI TagChip
   components-streak.html     ← Streak & compass check widgets
   logo-usage.html            ← Logo usage guidelines
 

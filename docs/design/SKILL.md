@@ -5,5 +5,5 @@ user-invocable: true
 ---
 
 Read the README.md file within this skill, and explore the other available files.
-If creating visual artifacts (slides, mocks, throwaway prototypes, etc), copy assets out and create static HTML files for the user to view. If working on production code, you can copy assets and read the rules here to become an expert in designing with this brand.
+If creating visual artifacts (slides, mocks, throwaway prototypes, etc), copy assets out and create static HTML files for the user to view. If working on production code, change the design system first (README.md, colors_and_type.css, preview/), then apply it to Swift through ColorRelated.swift, IconsRelated.swift and TagView.swift — idiomatic SwiftUI with Dynamic Type, not pixel-matched px values.
 If the user invokes this skill without any other guidance, ask them what they want to build or design, ask some questions, and act as an expert designer who outputs HTML artifacts _or_ production code, depending on the need.

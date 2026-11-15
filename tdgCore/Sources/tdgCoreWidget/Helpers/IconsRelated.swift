@@ -5,6 +5,8 @@
 //  Created by Klaus Kneupner on 19/12/2023.
 //
 
+// Icon meanings mirror the Iconography table in docs/design/README.md; change the design system first.
+
 // MARK: - Task State Icons
 public let imgOpen = "circle"
 public let imgClosed = "checkmark.circle.fill"

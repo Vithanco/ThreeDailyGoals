@@ -24,8 +24,7 @@ public struct TagView: View {
         self.onTap = onTap
     }
 
-    // Selected:   solid #EA580C  (.tdg-tag)
-    // Unselected: rgba(234,88,12,0.1) tint + dark-orange text  (.pv-tag)
+    // Mirrors the tag chip in docs/design (.tdg-tag / .tdg-tag.selected); change the design system first.
     private var chipBackground: Color {
         isSelected ? Color.accent : Color.accent.opacity(0.1)
     }

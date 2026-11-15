@@ -8,6 +8,8 @@
 import Foundation
 import SwiftUI
 
+// Mirrors docs/design/colors_and_type.css; change the design system first.
+// DesignSystemColorSyncTests fails when the two disagree.
 extension Color {
     public static let neutral50 = Color(hex: "#FAFAFA")
     public static let neutral100 = Color(hex: "#F5F5F5")

@@ -5,8 +5,9 @@ Thanks for your interest in contributing! This is a personal project, so contrib
 ## Before Contributing
 
 1. **Read [AGENTS.md](./AGENTS.md)** - Comprehensive guide to architecture, testing conventions, and development workflow
-2. **Check existing issues** - Someone might already be working on it
-3. **Open an issue first** for significant changes - let's discuss the approach before you invest time
+2. **For anything visual, read the [design system](./docs/design/README.md)** - Visual changes start there and are then applied to the Swift code in the same PR
+3. **Check existing issues** - Someone might already be working on it
+4. **Open an issue first** for significant changes - let's discuss the approach before you invest time
 
 ## Development Philosophy
 
@@ -36,7 +37,7 @@ All code must follow modern SwiftUI conventions documented in [AGENTS.md - Swift
 
 Before submitting a PR, ensure:
 
-- [ ] All tests pass (`xcodebuild test` for main app, `swift test` for tdgCore package)
+- [ ] All tests pass (`xcodebuild test` for main app, `xcodebuild test -scheme tdgCore-Package` in `tdgCore/`)
 - [ ] No compiler warnings
 - [ ] Code follows SwiftUI best practices (see AGENTS.md)
 - [ ] New SF Symbols are declared in `tdgCore/Sources/tdgCoreWidget/Helpers/IconsRelated.swift`
@@ -55,6 +56,7 @@ Before submitting a PR, ensure:
 - `[Storage] Add migration for SchemaV3_7`
 - `[Widget] Update priority display`
 - `[Tests] Add coverage for task state transitions`
+- `[Design] Adopt amber priority colour` (design system and Swift changed together)
 
 ### PR Description Should Include
 
@@ -114,8 +116,7 @@ xcodebuild test \
 
 ```bash
 cd tdgCore
-swift test
-swift build
+xcodebuild test -scheme tdgCore-Package -destination "platform=macOS"
 ```
 
 ### Share Extension Tests
