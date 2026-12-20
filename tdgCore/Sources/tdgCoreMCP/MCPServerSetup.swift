@@ -21,7 +21,15 @@ public final class TDGMCPServer {
             version: "1.0.0",
             capabilities: .init(tools: .init(listChanged: false))
         )
-        self.router = MCPToolRouter(container: container, timeProvider: timeProvider)
+        let folder = AppGroup.folder
+        self.router = MCPToolRouter(
+            container: container,
+            timeProvider: timeProvider,
+            loadPreferences: {
+                folder.flatMap { PreferencesFile(folder: $0).read() }
+                    .map { CloudPreferences(store: $0, timeProvider: timeProvider) }
+            },
+            onPriorityChange: { folder.map(PriorityChangeSignal.init)?.send() })
     }
 
     public func start() async throws {

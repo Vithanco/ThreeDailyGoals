@@ -51,6 +51,7 @@ The project uses a **Swift Package** (`tdgCore`) to share code between multiple 
 - **tdgCoreMain** - Core domain models (TaskItem, Comment, Attachment), storage layer with SwiftData schemas and migrations, and main app presentation components
 - **tdgCoreShare** - Share extension logic for handling shared content
 - **tdgCoreTest** - Test utilities for testing share extensions
+- **tdgCoreMCP** - Tools of the MCP server (see MCP Server)
 
 The main app target (`Three Daily Goals`) depends on `tdgCoreMain` and adds app-specific controllers, views, and the Compass Check workflow.
 
@@ -64,6 +65,7 @@ tdgCoreShare (depends on tdgCoreMain)
     ↓
 tdgCoreTest (depends on tdgCoreShare)
 ```
+`tdgCoreMCP` depends on `tdgCoreMain` and the MCP Swift SDK.
 
 ### App Initialization Flow
 
@@ -228,6 +230,14 @@ See `SHARE_EXTENSION_TESTING.md` for comprehensive test harness documentation.
 - `ShareFlow.resolve()` handles different content types (URL, text, files, attachments)
 - Creates tasks from shared content with proper title/details split
 
+### MCP Server
+
+`tdg-mcp-server` is a macOS command-line tool that lets AI clients read, create and edit tasks over stdio. It opens the app's database in the App Group directly, so use an in-memory container for tests (`tdgCoreMCPTests`), never the real server.
+
+A command-line tool can't have the app's iCloud entitlements, so it works with the app through the App Group:
+- `PreferencesFile`: the app's copy of the preferences the server reads
+- `PriorityChangeSignal`: makes the app pass changed priorities on to the widget; without a running app, the widget updates at the next launch
+
 ### State Management & TaskItemState
 
 Tasks have 5 states defining their lifecycle:
@@ -268,6 +278,7 @@ ModelContext has `UndoManager` enabled. DataManager provides `undoButton` and `r
 
 ### External Dependencies
 - **SimpleCalendar** (GitHub: Vithanco/SimpleCalendar) - Calendar view component for date selection in Compass Check planning step
+- **swift-sdk** (GitHub: modelcontextprotocol/swift-sdk) - MCP protocol for `tdgCoreMCP`
 
 ### Platform Differences
 

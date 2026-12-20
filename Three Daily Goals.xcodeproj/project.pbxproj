@@ -81,6 +81,7 @@
 		7FCC100200000000GNPREF2 /* GeneralPreferencesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FCC100100000000GNPREF1 /* GeneralPreferencesView.swift */; };
 		7FCC100400000000TSIDP2 /* TestShortIdPreference.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FCC100300000000TSIDP1 /* TestShortIdPreference.swift */; };
 		7FCCAUTO2E7B12340033A100 /* TestAutoCompassCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FAUTOCC00000000000AUTO2 /* TestAutoCompassCheck.swift */; };
+		7FA1D0C82F9E4B1000C3A5E1 /* TestPrioritiesFromMCPServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FA1D0C72F9E4B1000C3A5E1 /* TestPrioritiesFromMCPServer.swift */; };
 		7FCCPROG2E7B12340033A100 /* TestCompassCheckProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FCCPROG2E7B12340033A1FF /* TestCompassCheckProgress.swift */; };
 		7FD7165C2EF46A2200DB4561 /* TestCompassCheckNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FD7165B2EF46A2200DB4561 /* TestCompassCheckNavigation.swift */; };
 		7FE1FDE62E42845B0016C181 /* iosShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7FE1FDDC2E42845B0016C181 /* iosShare.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -340,6 +341,7 @@
 		7FAE86BF2E8E393400CAF597 /* TestNewTaskDeletionIssue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestNewTaskDeletionIssue.swift; sourceTree = "<group>"; };
 		7FAE86C12E8F210A00CAF597 /* TestUndoRedo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestUndoRedo.swift; sourceTree = "<group>"; };
 		7FAUTOCC00000000000AUTO2 /* TestAutoCompassCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestAutoCompassCheck.swift; sourceTree = "<group>"; };
+		7FA1D0C72F9E4B1000C3A5E1 /* TestPrioritiesFromMCPServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestPrioritiesFromMCPServer.swift; sourceTree = "<group>"; };
 		7FB3574E2E5B5009004581B7 /* CompassCheckManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompassCheckManager.swift; sourceTree = "<group>"; };
 		7FB357562E5B5020004581B7 /* PriorityUpdater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PriorityUpdater.swift; sourceTree = "<group>"; };
 		7FB357592E5B5040004581B7 /* ItemSelector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemSelector.swift; sourceTree = "<group>"; };
@@ -735,6 +737,7 @@
 				7FC676A82E706AB900C41568 /* TestCompassCheckSteps.swift */,
 				7FC676A62E7060B900C41568 /* TestCompassCheckSynchronization.swift */,
 				7FAUTOCC00000000000AUTO2 /* TestAutoCompassCheck.swift */,
+				7FA1D0C72F9E4B1000C3A5E1 /* TestPrioritiesFromMCPServer.swift */,
 				7FC676A22E6F658E00C41568 /* TestDatabaseErrors.swift */,
 				7F19BFAC2E694A8B00238C81 /* TestTaskItemIsUnchanged.swift */,
 				7F19BF9C2E672BF800238C81 /* TestTags.swift */,
@@ -1365,6 +1368,7 @@
 				7FC676A32E6F658E00C41568 /* TestDatabaseErrors.swift in Sources */,
 				7FC676BC2E70B76200C41568 /* TestCompassCheckFlexibility.swift in Sources */,
 				7FCCAUTO2E7B12340033A100 /* TestAutoCompassCheck.swift in Sources */,
+				7FA1D0C82F9E4B1000C3A5E1 /* TestPrioritiesFromMCPServer.swift in Sources */,
 				7FCCPROG2E7B12340033A100 /* TestCompassCheckProgress.swift in Sources */,
 				7F2D43E32EF1AED200C527F3 /* TestEnergyEffortMatrixUI.swift in Sources */,
 				7F2D43E42EF1AED200C527F3 /* TestTaskDeletion.swift in Sources */,
@@ -1539,6 +1543,7 @@
 		7FA76E9E2F6C885500716CA1 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "tdg-mcp-server/tdg-mcp-server.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = HN3M9PRAT4;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -1548,13 +1553,14 @@
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Debug;
 		};
 		7FA76E9F2F6C885500716CA1 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "tdg-mcp-server/tdg-mcp-server.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = HN3M9PRAT4;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -1564,7 +1570,7 @@
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Release;
 		};

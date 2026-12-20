@@ -144,8 +144,13 @@ public final class DataManager {
 
         // Did it touch priorities (in or out)? If so, update priorities
         if state == .priority || moveFromPriority {
-            priorityUpdater?.updatePriorities(prioTasks: list(which: .priority))
+            publishPriorities()
         }
+    }
+
+    /// Passes the current priorities on to the widget
+    func publishPriorities() {
+        priorityUpdater?.updatePriorities(prioTasks: list(which: .priority))
     }
 
     /// Create a new task

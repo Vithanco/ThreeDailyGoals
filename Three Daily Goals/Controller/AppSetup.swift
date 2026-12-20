@@ -93,6 +93,7 @@ public func setupApp(
 
     // MARK: - Step 3: Create CloudPreferences
     let finalPreferences: CloudPreferences
+    var mirroredStore: MirroredKeyValueStore?
     if let customPreferences = preferences {
         finalPreferences = customPreferences
     } else if isTesting {
@@ -102,8 +103,13 @@ public func setupApp(
         finalPreferences = CloudPreferences(store: store, timeProvider: finalTimeProvider)
         finalPreferences.daysOfCompassCheck = 42
     } else {
-        finalPreferences = CloudPreferences(
-            store: CloudKeyValueStore(store: NSUbiquitousKeyValueStore.default), timeProvider: finalTimeProvider)
+        let cloudStore = CloudKeyValueStore(store: NSUbiquitousKeyValueStore.default)
+        #if os(macOS)
+            if let folder = AppGroup.folder {
+                mirroredStore = MirroredKeyValueStore(store: cloudStore, file: PreferencesFile(folder: folder))
+            }
+        #endif
+        finalPreferences = CloudPreferences(store: mirroredStore ?? cloudStore, timeProvider: finalTimeProvider)
     }
 
     if isTesting {
@@ -135,7 +141,10 @@ public func setupApp(
     dataManager.priorityUpdater = finalPreferences
     dataManager.itemSelector = uiState
     dataManager.dataIssueReporter = uiState
-    finalPreferences.onExternalChange = compassCheckManager.onPreferencesChange
+    finalPreferences.onExternalChange = { [mirroredStore] in
+        mirroredStore?.updateFile()
+        compassCheckManager.onPreferencesChange()
+    }
 
     // MARK: - Step 9: Initialize Data and Setup
     dataManager.loadData()
@@ -155,6 +164,10 @@ public func setupApp(
         NSUbiquitousKeyValueStore.default.synchronize()
 
         compassCheckManager.setupCompassCheckNotification()
+
+        #if os(macOS)
+            publishPrioritiesChangedByMCPServer(dataManager: dataManager)
+        #endif
     }
 
     // MARK: - Step 10: Return Complete App Components
@@ -171,6 +184,18 @@ public func setupApp(
         isTesting: isTesting
     )
 }
+
+#if os(macOS)
+    @MainActor
+    private func publishPrioritiesChangedByMCPServer(dataManager: DataManager) {
+        guard let signal = AppGroup.folder.map(PriorityChangeSignal.init) else { return }
+        let publish: @MainActor @Sendable () -> Void = {
+            if signal.receive() { dataManager.publishPriorities() }
+        }
+        PriorityChangeSignal.observe(publish)
+        publish()
+    }
+#endif
 
 extension CloudPreferences: PriorityUpdater {
     public func updatePriorities(prioTasks: [TaskItem]) {

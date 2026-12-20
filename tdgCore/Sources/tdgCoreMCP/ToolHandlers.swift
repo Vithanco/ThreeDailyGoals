@@ -8,396 +8,247 @@ import tdgCoreWidget
 public struct MCPToolRouter {
     let container: ModelContainer
     let timeProvider: TimeProvider
+    let loadPreferences: @MainActor () -> CloudPreferences?
+    let onPriorityChange: @MainActor () -> Void
 
-    private var shortIdPrefix: String {
-        let preferences = CloudPreferences(testData: false, timeProvider: timeProvider)
-        return preferences.shortIdPrefix
-    }
-
-    public init(container: ModelContainer, timeProvider: TimeProvider = RealTimeProvider()) {
+    /// `loadPreferences` runs for every call, because the app can change them while the server is running.
+    public init(
+        container: ModelContainer, timeProvider: TimeProvider,
+        loadPreferences: @escaping @MainActor () -> CloudPreferences?,
+        onPriorityChange: @escaping @MainActor () -> Void
+    ) {
         self.container = container
         self.timeProvider = timeProvider
+        self.loadPreferences = loadPreferences
+        self.onPriorityChange = onPriorityChange
     }
 
     public func handle(name: String, arguments: [String: Value]?) async throws -> CallTool.Result {
+        do {
+            let result = try run(name, ToolArguments(arguments))
+            let json = try JSONSerialization.data(withJSONObject: result, options: [.prettyPrinted, .sortedKeys])
+            return CallTool.Result(content: [
+                .text(text: String(decoding: json, as: UTF8.self), annotations: nil, _meta: nil)
+            ])
+        } catch let error as ToolError {
+            return CallTool.Result(
+                content: [.text(text: "Error: \(error.message)", annotations: nil, _meta: nil)], isError: true)
+        }
+    }
+
+    private func run(_ name: String, _ arguments: ToolArguments) throws -> Any {
         switch name {
-        case "find_tasks":
-            return try await handleFindTasks(arguments)
-        case "get_task":
-            return try await handleGetTask(arguments)
-        case "get_statistics":
-            return try await handleGetStatistics(arguments)
-        case "get_compass_check_status":
-            return handleGetCompassCheckStatus()
-        case "get_preferences":
-            return handleGetPreferences()
-        case "list_tags":
-            return try await handleListTags()
-        case "create_task":
-            return try await handleCreateTask(arguments)
-        case "update_task":
-            return try await handleUpdateTask(arguments)
-        case "manage_tags":
-            return try await handleManageTags(arguments)
-        default:
-            return CallTool.Result(content: [.text("Error: Unknown tool '\(name)'")], isError: true)
+        case "find_tasks": return try findTasks(arguments)
+        case "get_task": return try getTask(arguments)
+        case "get_statistics": return try getStatistics(arguments)
+        case "get_compass_check_status": return try getCompassCheckStatus()
+        case "get_preferences": return try getPreferences()
+        case "list_tags": return try listTags()
+        case "create_task": return try createTask(arguments)
+        case "update_task": return try updateTask(arguments)
+        case "manage_tags": return try manageTags(arguments)
+        default: throw ToolError("Unknown tool '\(name)'")
         }
     }
 
-    // MARK: - Task Resolution
+    // MARK: - Shared
 
-    /// Outcome of resolving a task from tool arguments: either the task, or a
-    /// ready-to-return error response. Not `Swift.Result` because `CallTool.Result`
-    /// does not conform to `Error`.
-    private enum TaskResolution {
-        case success(TaskItem)
-        case failure(CallTool.Result)
+    private func preferences() throws -> CloudPreferences {
+        guard let preferences = loadPreferences() else {
+            throw ToolError(
+                "The preferences are not available. Open Three Daily Goals on this Mac once, then try again.")
+        }
+        return preferences
     }
 
-    private func resolveTask(
-        from arguments: [String: Value]?,
-        in context: ModelContext
-    ) throws -> TaskResolution {
-        guard let id = arguments?.stringValue("id") else {
-            return .failure(
-                CallTool.Result(
-                    content: [.text("Error: 'id' parameter is required")], isError: true))
-        }
+    private var dueDateFormat: DueDateFormat {
+        DueDateFormat(calendar: timeProvider.calendar)
+    }
 
+    private var serializer: TaskSerializer {
+        TaskSerializer(
+            shortIdPrefix: loadPreferences()?.shortIdPrefix ?? ShortIdHelper.defaultPrefix,
+            dueDateFormat: dueDateFormat)
+    }
+
+    private func allTasks(in context: ModelContext) throws -> [TaskItem] {
+        try context.fetch(FetchDescriptor<TaskItem>())
+    }
+
+    private func task(_ arguments: ToolArguments, in context: ModelContext) throws -> TaskItem {
+        let id = try arguments.required("id")
         guard let parsed = ShortIdHelper.parseTaskId(id) else {
-            return .failure(
-                CallTool.Result(
-                    content: [
-                        .text(
-                            "Error: Invalid task ID format '\(id)'. Provide a full UUID or short ID (e.g. TDG-A1B2C3D4)"
-                        )
-                    ],
-                    isError: true))
+            throw ToolError("Invalid task ID format '\(id)'. Provide a full UUID or short ID (e.g. TDG-A1B2C3D4)")
         }
 
-        let descriptor = FetchDescriptor<TaskItem>()
-        let allTasks = try context.fetch(descriptor)
-
-        switch parsed {
-        case .fullUUID(let uuid):
-            guard let task = allTasks.first(where: { $0.uuid == uuid }) else {
-                return .failure(
-                    CallTool.Result(
-                        content: [.text("Error: No task found with id '\(id)'")], isError: true))
-            }
-            return .success(task)
-        case .shortHex(let hex):
-            let matches = allTasks.filter {
-                $0.uuid.uuidString.prefix(8).caseInsensitiveCompare(hex) == .orderedSame
-            }
-            switch matches.count {
-            case 0:
-                return .failure(
-                    CallTool.Result(
-                        content: [.text("Error: No task found with short ID '\(id)'")], isError: true))
-            case 1:
-                return .success(matches[0])
-            default:
-                return .failure(
-                    CallTool.Result(
-                        content: [
-                            .text(
-                                "Error: Short ID '\(id)' matches \(matches.count) tasks. Use the full UUID to disambiguate."
-                            )
-                        ],
-                        isError: true))
+        let matches = try allTasks(in: context).filter { task in
+            switch parsed {
+            case .fullUUID(let uuid): return task.uuid == uuid
+            case .shortHex(let hex): return task.uuid.uuidString.hasPrefix(hex)
             }
         }
+        guard let task = matches.first else { throw ToolError("No task found with ID '\(id)'") }
+        guard matches.count == 1 else {
+            throw ToolError("ID '\(id)' matches \(matches.count) tasks. Use the full UUID to disambiguate.")
+        }
+        return task
     }
 
-    // MARK: - Read Handlers
+    // MARK: - Read
 
-    private func handleFindTasks(_ arguments: [String: Value]?) async throws -> CallTool.Result {
-        let context = ModelContext(container)
-        let descriptor = FetchDescriptor<TaskItem>()
-        let allTasks = try context.fetch(descriptor)
+    private func findTasks(_ arguments: ToolArguments) throws -> Any {
+        var tasks = try allTasks(in: ModelContext(container))
 
-        var filtered = allTasks
-
-        if let stateStr = arguments?.stringValue("state") {
-            guard let state = parseState(stateStr) else {
-                return CallTool.Result(
-                    content: [
-                        .text(
-                            "Error: Invalid state '\(stateStr)'. Valid: open, priority, pendingResponse, closed, dead")
-                    ],
-                    isError: true)
-            }
-            filtered = filtered.filter { $0.state == state }
+        if let state = try arguments.state() {
+            tasks = tasks.filter { $0.state == state }
         }
 
-        if let query = arguments?.stringValue("query"), !query.isEmpty {
-            let q = query.lowercased()
-            filtered = filtered.filter { task in
-                task.title.lowercased().contains(q)
-                    || task.details.lowercased().contains(q)
-                    || task.tags.contains { $0.lowercased().contains(q) }
+        if let query = try arguments.string("query")?.lowercased(), !query.isEmpty {
+            tasks = tasks.filter { task in
+                ([task.title, task.details] + task.tags).contains { $0.lowercased().contains(query) }
             }
         }
 
-        if let tags = arguments?.stringArrayValue("tags") {
-            let normalizedTags = tags.map { $0.lowercased() }
-            filtered = filtered.filter { task in
-                normalizedTags.allSatisfy { tag in task.tags.contains(tag) }
-            }
+        if let tags = try arguments.tags() {
+            tasks = tasks.filter { Set(tags).isSubset(of: $0.tags) }
         }
 
-        if let days = arguments?.intValue("due_within_days") {
-            let now = timeProvider.now
-            let cutoff = Calendar.current.date(byAdding: .day, value: days, to: now) ?? now
-            filtered = filtered.filter { task in
-                guard let due = task.dueDate else { return false }
-                return due <= cutoff && due >= now
-            }
+        if let days = try arguments.int("due_within_days", in: ToolLimits.dueWithinDays) {
+            let dueDays = timeProvider.getDate(inDays: 0)..<timeProvider.getDate(inDays: days + 1)
+            tasks = tasks.filter { $0.dueDate.map(dueDays.contains) ?? false }
         }
 
-        filtered.sort { $0.changed < $1.changed }
-
-        let prefix = shortIdPrefix
-        let summaries = filtered.map { serializeSummary($0, prefix: prefix) }
-        let json = toJSON(summaries)
-        return CallTool.Result(content: [.text(json)])
+        return tasks.sorted { $0.changed < $1.changed }.map(serializer.summary)
     }
 
-    private func handleGetTask(_ arguments: [String: Value]?) async throws -> CallTool.Result {
-        let context = ModelContext(container)
-        switch try resolveTask(from: arguments, in: context) {
-        case .failure(let error): return error
-        case .success(let task):
-            let detail = serializeDetail(task, prefix: shortIdPrefix)
-            return CallTool.Result(content: [.text(toJSON(detail))])
-        }
+    private func getTask(_ arguments: ToolArguments) throws -> Any {
+        serializer.detail(try task(arguments, in: ModelContext(container)))
     }
 
-    private func handleGetStatistics(_ arguments: [String: Value]?) async throws -> CallTool.Result {
-        let context = ModelContext(container)
-        let descriptor = FetchDescriptor<TaskItem>()
-        var allTasks = try context.fetch(descriptor)
-
-        if let tag = arguments?.stringValue("tag") {
-            let normalizedTag = tag.lowercased()
-            allTasks = allTasks.filter { $0.tags.contains(normalizedTag) }
+    private func getStatistics(_ arguments: ToolArguments) throws -> Any {
+        var tasks = try allTasks(in: ModelContext(container))
+        let tag = try arguments.tag()
+        if let tag {
+            tasks = tasks.filter { $0.tags.contains(tag) }
         }
 
-        var counts: [String: Int] = [:]
+        var counts = ["total": tasks.count]
         for state in TaskItemState.allCases {
-            counts[state.description] = allTasks.filter { $0.state == state }.count
+            counts[state.apiName] = tasks.count { $0.state == state }
         }
-        counts["total"] = allTasks.count
 
         var result: [String: Any] = ["counts": counts]
-        if let tag = arguments?.stringValue("tag") {
-            result["filtered_by_tag"] = tag
-        }
-
-        return CallTool.Result(content: [.text(toJSON(result))])
+        result["filtered_by_tag"] = tag
+        return result
     }
 
-    private func handleGetCompassCheckStatus() -> CallTool.Result {
-        let preferences = CloudPreferences(testData: false, timeProvider: timeProvider)
-        let result: [String: Any] = [
-            "current_streak": preferences.daysOfCompassCheck,
+    private func getCompassCheckStatus() throws -> Any {
+        let preferences = try preferences()
+        let hasChecked = preferences.hasDoneCompassCheck
+        return [
+            "current_streak": hasChecked ? preferences.daysOfCompassCheck : 0,
             "longest_streak": preferences.longestStreak,
-            "last_check": formatDate(preferences.lastCompassCheck) as Any,
-            "done_today": preferences.didCompassCheckToday,
-            "streak_active": preferences.isStreakActive,
-            "note": "Data is read from iCloud key-value store and may be stale in CLI context",
-        ]
-        return CallTool.Result(content: [.text(toJSON(result))])
+            "last_check": hasChecked ? formatTimestamp(preferences.lastCompassCheck) : NSNull(),
+            "done_today": hasChecked && preferences.didCompassCheckToday,
+            "streak_active": hasChecked && preferences.isStreakActive,
+        ] as [String: Any]
     }
 
-    private func handleGetPreferences() -> CallTool.Result {
-        let preferences = CloudPreferences(testData: false, timeProvider: timeProvider)
-        let result: [String: Any] = [
+    private func getPreferences() throws -> Any {
+        let preferences = try preferences()
+        let time = preferences.compassCheckTimeComponents
+        let twoDigits = IntegerFormatStyle<Int>.number.precision(.integerLength(2)).locale(
+            Locale(identifier: "en_US_POSIX"))
+        return [
             "expiry_after_days": preferences.expiryAfter,
-            "compass_check_time": formatDate(preferences.compassCheckTime) as Any,
+            "compass_check_time":
+                "\((time.hour ?? 0).formatted(twoDigits)):\((time.minute ?? 0).formatted(twoDigits))",
+            "notifications_enabled": preferences.notificationsEnabled,
             "short_id_prefix": preferences.shortIdPrefix,
-            "note": "Data is read from iCloud key-value store and may be stale in CLI context",
-        ]
-        return CallTool.Result(content: [.text(toJSON(result))])
+        ] as [String: Any]
     }
 
-    private func handleListTags() async throws -> CallTool.Result {
-        let context = ModelContext(container)
-        let descriptor = FetchDescriptor<TaskItem>()
-        let allTasks = try context.fetch(descriptor)
-
-        let activeTasks = allTasks.filter { [.open, .priority, .pendingResponse].contains($0.state) }
-        var tagCounts: [String: Int] = [:]
-        for task in activeTasks {
-            for tag in task.tags {
-                tagCounts[tag, default: 0] += 1
-            }
-        }
-
-        let sorted = tagCounts.sorted { $0.value > $1.value }
-        let result = sorted.map { ["tag": $0.key, "active_count": $0.value] as [String: Any] }
-        return CallTool.Result(content: [.text(toJSON(result))])
+    private func listTags() throws -> Any {
+        let activeTasks = try allTasks(in: ModelContext(container)).filter(\.isActive)
+        let counts = Dictionary(activeTasks.flatMap(\.tags).map { ($0, 1) }, uniquingKeysWith: +)
+        return
+            counts
+            .sorted { ($1.value, $0.key) < ($0.value, $1.key) }
+            .map { ["tag": $0.key, "active_count": $0.value] as [String: Any] }
     }
 
-    // MARK: - Write Handlers
+    // MARK: - Write
 
-    private func handleCreateTask(_ arguments: [String: Value]?) async throws -> CallTool.Result {
-        guard let title = arguments?.stringValue("title"), !title.isEmpty else {
-            return CallTool.Result(
-                content: [.text("Error: 'title' parameter is required and must not be empty")], isError: true)
-        }
+    private func save(_ task: TaskItem, in context: ModelContext) throws {
+        try context.save()
+        if task.isPriority { onPriorityChange() }
+    }
 
-        var state: TaskItemState = .open
-        if let stateStr = arguments?.stringValue("state") {
-            guard let parsed = parseState(stateStr),
-                [.open, .priority, .pendingResponse].contains(parsed)
-            else {
-                return CallTool.Result(
-                    content: [
-                        .text("Error: Invalid state '\(stateStr)'. Allowed for create: open, priority, pendingResponse")
-                    ],
-                    isError: true)
-            }
-            state = parsed
-        }
+    private func createTask(_ arguments: ToolArguments) throws -> Any {
+        guard let title = try arguments.title() else { throw ToolError("'title' is required") }
+        let state = try arguments.state(TaskItemState.creatable) ?? .open
+        let details = try arguments.string("details")
+        let dueDate = try arguments.string("due_date").map(dueDateFormat.date)
+        let tags = try arguments.tags()
 
         let context = ModelContext(container)
         let task = TaskItem(title: title, changedDate: timeProvider.now, state: state)
-
-        if let details = arguments?.stringValue("details") {
-            task.setDetails(details)
-        }
-        if let dueDateStr = arguments?.stringValue("due_date") {
-            guard let date = parseDateOnly(dueDateStr) else {
-                return CallTool.Result(
-                    content: [.text("Error: Invalid date format '\(dueDateStr)'. Expected YYYY-MM-DD")], isError: true)
-            }
-            task.setDueDate(date)
-        }
-        if let tags = arguments?.stringArrayValue("tags") {
-            task.updateTags(tags, createComments: false)
-        }
-
+        if let details { task.setDetails(details) }
+        if let dueDate { task.setDueDate(dueDate) }
+        if let tags { task.updateTags(tags, createComments: false) }
         context.insert(task)
-        try context.save()
+        try save(task, in: context)
 
-        let summary = serializeSummary(task, prefix: shortIdPrefix)
-        return CallTool.Result(content: [.text(toJSON(summary))])
+        return serializer.summary(task)
     }
 
-    private func handleUpdateTask(_ arguments: [String: Value]?) async throws -> CallTool.Result {
-        let context = ModelContext(container)
-        switch try resolveTask(from: arguments, in: context) {
-        case .failure(let error): return error
-        case .success(let task):
-            if let title = arguments?.stringValue("title") {
-                task.setTitle(title)
-            }
-            if let details = arguments?.stringValue("details") {
-                task.setDetails(details)
-            }
-            if let url = arguments?.stringValue("url") {
-                task.setUrl(url)
-            }
-            if let dueDateStr = arguments?.stringValue("due_date") {
-                if dueDateStr.isEmpty {
-                    task.setDueDate(nil)
-                } else {
-                    guard let date = parseDateOnly(dueDateStr) else {
-                        return CallTool.Result(
-                            content: [.text("Error: Invalid date format '\(dueDateStr)'. Expected YYYY-MM-DD")],
-                            isError: true)
-                    }
-                    task.setDueDate(date)
-                }
-            }
-            if let minutes = arguments?.intValue("estimated_minutes") {
-                task.setEstimatedMinutes(minutes)
-            }
-
-            try context.save()
-
-            let summary = serializeSummary(task, prefix: shortIdPrefix)
-            return CallTool.Result(content: [.text(toJSON(summary))])
-        }
-    }
-
-    private func handleManageTags(_ arguments: [String: Value]?) async throws -> CallTool.Result {
-        guard let action = arguments?.stringValue("action"),
-            ["add", "remove", "set"].contains(action)
-        else {
-            return CallTool.Result(content: [.text("Error: 'action' must be 'add', 'remove', or 'set'")], isError: true)
-        }
-        guard let tags = arguments?.stringArrayValue("tags") else {
-            return CallTool.Result(content: [.text("Error: 'tags' array is required")], isError: true)
-        }
+    private func updateTask(_ arguments: ToolArguments) throws -> Any {
+        let title = try arguments.title()
+        let details = try arguments.string("details")
+        let url = try arguments.string("url")
+        let dueDateText = try arguments.string("due_date")
+        let dueDate = try dueDateText.flatMap { $0.isEmpty ? nil : try dueDateFormat.date(from: $0) }
+        let estimatedMinutes = try arguments.int("estimated_minutes", in: ToolLimits.estimatedMinutes)
 
         let context = ModelContext(container)
-        switch try resolveTask(from: arguments, in: context) {
-        case .failure(let error): return error
-        case .success(let task):
-            switch action {
-            case "add":
-                for tag in tags {
-                    task.addTag(tag)
-                }
-            case "remove":
-                for tag in tags {
-                    task.removeTag(tag)
-                }
-            case "set":
-                task.updateTags(tags)
-            default:
-                break
-            }
+        let task = try task(arguments, in: context)
+        if let title { task.setTitle(title) }
+        if let details { task.setDetails(details) }
+        if let url { task.setUrl(url) }
+        if dueDateText != nil { task.setDueDate(dueDate) }
+        if let estimatedMinutes { task.setEstimatedMinutes(estimatedMinutes) }
+        try save(task, in: context)
 
-            try context.save()
-
-            let summary = serializeSummary(task, prefix: shortIdPrefix)
-            return CallTool.Result(content: [.text(toJSON(summary))])
-        }
+        return serializer.summary(task)
     }
 
-    // MARK: - Helpers
-
-    private func parseState(_ string: String) -> TaskItemState? {
-        switch string.lowercased() {
-        case "open": return .open
-        case "priority": return .priority
-        case "pendingresponse", "pending": return .pendingResponse
-        case "closed": return .closed
-        case "dead", "graveyard": return .dead
-        default: return nil
+    private func manageTags(_ arguments: ToolArguments) throws -> Any {
+        let actionName = try arguments.required("action")
+        guard let action = TagAction(rawValue: actionName) else {
+            throw ToolError("Invalid action '\(actionName)'. Valid: \(TagAction.names.joined(separator: ", "))")
         }
+        guard let tags = try arguments.tags() else { throw ToolError("'tags' is required") }
+
+        let context = ModelContext(container)
+        let task = try task(arguments, in: context)
+        switch action {
+        case .add: task.updateTags(task.tags + tags)
+        case .remove: task.updateTags(task.tags.filter { !tags.contains($0) })
+        case .set: task.updateTags(tags)
+        }
+        try save(task, in: context)
+
+        return serializer.summary(task)
     }
 }
 
-// MARK: - Value Extraction Helpers
+enum TagAction: String, CaseIterable {
+    case add, remove, set
 
-extension [String: Value] {
-    func stringValue(_ key: String) -> String? {
-        guard let val = self[key] else { return nil }
-        if case .string(let s) = val { return s }
-        return nil
-    }
+    static let names = allCases.map(\.rawValue)
+}
 
-    func intValue(_ key: String) -> Int? {
-        guard let val = self[key] else { return nil }
-        if case .int(let i) = val { return i }
-        if case .double(let d) = val { return Int(d) }
-        if case .string(let s) = val { return Int(s) }
-        return nil
-    }
-
-    func stringArrayValue(_ key: String) -> [String]? {
-        guard let val = self[key] else { return nil }
-        if case .array(let arr) = val {
-            return arr.compactMap { element in
-                if case .string(let s) = element { return s }
-                return nil
-            }
-        }
-        return nil
-    }
+enum ToolLimits {
+    static let dueWithinDays = 0...36_500
+    static let estimatedMinutes = 0...1_000_000
 }
