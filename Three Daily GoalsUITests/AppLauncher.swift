@@ -13,7 +13,7 @@ func launchTestApp() -> XCUIApplication {
 
     // Ensure we run in testing mode and disable animations to speed up tests
     var args = app.launchArguments
-    if !args.contains("-ui-testing") { args.append("-ui-testing") }
+    if !args.contains("enable-testing") { args.append("enable-testing") }
     if !args.contains("-ApplePersistenceIgnoreState") { args.append("-ApplePersistenceIgnoreState") }
     if !args.contains("-UITestsDisableAnimations") { args.append("-UITestsDisableAnimations") }
     app.launchArguments = args

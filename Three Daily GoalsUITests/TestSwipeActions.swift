@@ -19,6 +19,7 @@ final class TestSwipeActions: XCTestCase {
     func testSwipeToPendingResponse() async throws {
         // Launch the app directly - avoid using launchTestApp() which might be causing issues
         let app = XCUIApplication()
+        app.launchArguments = ["enable-testing"]
         app.launch()
 
         // Simple wait for app to load
