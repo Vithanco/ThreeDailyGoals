@@ -139,8 +139,6 @@ public class CloudKeyValueStore: KeyValueStorage {
             ) { _ in
                 MainActor.assumeIsolated(handler)
             })
-        // Fetches whatever changed while the app wasn't running.
-        store.synchronize()
     }
 
     public func int(forKey key: StorageKeys) -> Int {
@@ -173,8 +171,8 @@ public class CloudKeyValueStore: KeyValueStorage {
 final public class CloudPreferences {
     var store: KeyValueStorage
     let timeProvider: TimeProvider
-    public typealias OnChange = () -> Void
-    public var onChange: OnChange?
+    /// Called after another device changed any preference, never for changes made on this device.
+    public var onExternalChange: (() -> Void)?
 
     // Stored properties that trigger @Observable notifications
     private var _daysOfCompassCheck: Int = 0
@@ -185,10 +183,9 @@ final public class CloudPreferences {
     private static let minimumExpiryAfter = 9
     private static let defaultExpiryAfter = 30
 
-    public init(store: KeyValueStorage, timeProvider: TimeProvider = RealTimeProvider(), onChange: OnChange? = nil) {
+    public init(store: KeyValueStorage, timeProvider: TimeProvider = RealTimeProvider()) {
         self.store = store
         self.timeProvider = timeProvider
-        self.onChange = onChange
 
         self._daysOfCompassCheck = store.int(forKey: StorageKeys.daysOfCompassCheck)
         self._lastCompassCheck = Self.storedLastCompassCheck(in: store) ?? timeProvider.now
@@ -212,13 +209,12 @@ final public class CloudPreferences {
         return stored < minimumExpiryAfter ? defaultExpiryAfter : stored
     }
 
-    public convenience init(testData: Bool, timeProvider: TimeProvider, onChange: OnChange? = nil) {
+    public convenience init(testData: Bool, timeProvider: TimeProvider) {
         if testData {
-            self.init(store: TestPreferences(), timeProvider: timeProvider, onChange: onChange)
+            self.init(store: TestPreferences(), timeProvider: timeProvider)
         } else {
             self.init(
-                store: CloudKeyValueStore(store: NSUbiquitousKeyValueStore.default), timeProvider: timeProvider,
-                onChange: onChange)
+                store: CloudKeyValueStore(store: NSUbiquitousKeyValueStore.default), timeProvider: timeProvider)
 
             if store.string(forKey: StorageKeys.lastCompassCheckString) == nil {
                 store.set(18, forKey: StorageKeys.compassCheckTimeHour)
@@ -235,7 +231,7 @@ final public class CloudPreferences {
         _expiryAfter = Self.storedExpiryAfter(in: store)
         // Clear the cache so values are reloaded on next access
         _compassCheckStepToggles = [:]
-        onChange?()
+        onExternalChange?()
     }
 
     public var isProductionEnvironment: Bool { CKContainer.isProductionEnvironment }
@@ -266,14 +262,8 @@ extension CloudPreferences {
         let periodEnd = timeProvider.getCompassCheckInterval().end
         // nextDate only looks at later dates, but a check at the very start of the period counts.
         return timeProvider.calendar.nextDate(
-            after: periodEnd.addingTimeInterval(-1), matching: compassCheckTimeOfDay, matchingPolicy: .nextTime)
+            after: periodEnd.addingTimeInterval(-1), matching: compassCheckTimeComponents, matchingPolicy: .nextTime)
             ?? periodEnd
-    }
-
-    private var compassCheckTimeOfDay: DateComponents {
-        DateComponents(
-            hour: store.int(forKey: StorageKeys.compassCheckTimeHour),
-            minute: store.int(forKey: StorageKeys.compassCheckTimeMinute), second: 0)
     }
 
     public var didCompassCheckToday: Bool {
@@ -339,7 +329,6 @@ extension CloudPreferences {
         set {
             _expiryAfter = newValue
             store.set(newValue, forKey: StorageKeys.expiryAfter)
-            onChange?()
         }
     }
 
@@ -408,9 +397,6 @@ extension CloudPreferences {
         // Store to persistent storage using individual key
         let stepKey = StorageKeys.compassCheckStepIsEnabledKey(stepId)
         store.set(enabled, forKey: stepKey)
-
-        // Trigger UI update
-        onChange?()
     }
 
     /// Get the default enabled state for a step
@@ -442,7 +428,6 @@ extension CloudPreferences {
         }
         set {
             store.set(newValue, forKey: StorageKeys.autoCompassCheckEnabled)
-            onChange?()
         }
     }
 
@@ -455,7 +440,6 @@ extension CloudPreferences {
         }
         set {
             store.set(newValue, forKey: StorageKeys.targetCalendarIdentifier)
-            onChange?()
         }
     }
 
@@ -525,7 +509,6 @@ extension CloudPreferences {
         set {
             let validated = ShortIdHelper.validatePrefix(newValue)
             store.set(validated, forKey: StorageKeys.shortIdPrefix)
-            onChange?()
         }
     }
 

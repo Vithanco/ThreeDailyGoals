@@ -17,6 +17,13 @@ enum CompassCheckState: CustomStringConvertible {
     case finished
     case paused(any CompassCheckStep)
 
+    var isUnderway: Bool {
+        switch self {
+        case .inProgress, .paused: return true
+        case .notStarted, .finished: return false
+        }
+    }
+
     nonisolated var description: String {
         switch self {
         case .notStarted:
@@ -58,20 +65,18 @@ public final class CompassCheckManager {
         }
     }
 
-    private var syncCheckTimer: Timer?
-
     let timer: CompassCheckTimer = .init()
 
     // Compass check state
-    var state: CompassCheckState = .notStarted
-
-    /// What was true when the running check began, to tell whether it has since been overtaken.
-    private struct RunningCheck {
-        var periodStart: Date
-        let lastCompletion: Date
+    var state: CompassCheckState = .notStarted {
+        didSet {
+            guard state.isUnderway != oldValue.isUnderway else { return }
+            lastCompletionAtStart = state.isUnderway ? preferences.lastCompassCheck : nil
+        }
     }
 
-    private var runningCheck: RunningCheck?
+    /// Tells a completion on another device apart from one that preceded the check underway.
+    private var lastCompletionAtStart: Date?
 
     /// Get the current step from the state
     var currentStep: any CompassCheckStep {
@@ -123,46 +128,22 @@ public final class CompassCheckManager {
         loadSavedState()
     }
 
-    @MainActor
-    deinit {
-        stopSyncCheckTimer()
-    }
-
     // MARK: - State Persistence
 
     /// Load saved compass check state from preferences
     private func loadSavedState() {
-        // Check if we have a saved step
-        guard let savedStepId = preferences.currentCompassCheckStepId,
-            let savedPeriodStart = preferences.currentCompassCheckPeriodStart
+        guard let savedStepId = preferences.currentCompassCheckStepId else { return }
+
+        guard preferences.compassCheckStepIdInCurrentPeriod != nil,
+            let step = steps.first(where: { $0.id == savedStepId })
         else {
-            // No saved state, start fresh
-            state = .notStarted
+            logger.info("Saved step '\(savedStepId)' is unknown or from an earlier period, resetting")
+            preferences.clearCompassCheckProgress()
             return
         }
 
-        // Check if we're still in the same review period
-        let currentInterval = timeProvider.getCompassCheckInterval()
-        if !currentInterval.contains(savedPeriodStart) {
-            // Different review period, reset to start
-            logger.info(
-                "Compass check period changed since last save, resetting to start (saved: \(savedPeriodStart), current: \(currentInterval.start))"
-            )
-            preferences.clearCompassCheckProgress()
-            state = .notStarted
-            return
-        }
-
-        // Find the saved step in our steps array
-        if let step = steps.first(where: { $0.id == savedStepId }) {
-            logger.info("Resuming compass check from saved step: \(savedStepId)")
-            trackRunningCheck()
-            state = .paused(step)
-        } else {
-            logger.warning("Saved step ID '\(savedStepId)' not found in steps, resetting")
-            preferences.clearCompassCheckProgress()
-            state = .notStarted
-        }
+        logger.info("Resuming compass check from saved step: \(savedStepId)")
+        state = .paused(step)
     }
 
     /// Save current compass check progress to preferences
@@ -173,7 +154,6 @@ public final class CompassCheckManager {
         case .inProgress(let step), .paused(let step):
             preferences.currentCompassCheckStepId = step.id
             preferences.currentCompassCheckPeriodStart = currentInterval.start
-            runningCheck?.periodStart = currentInterval.start
             logger.info("Saved compass check progress: step=\(step.id), period=\(currentInterval.start)")
         case .notStarted, .finished:
             // Clear saved state when not in progress
@@ -182,35 +162,20 @@ public final class CompassCheckManager {
         }
     }
 
-    private func trackRunningCheck() {
-        runningCheck = RunningCheck(
-            periodStart: timeProvider.getCompassCheckInterval().start,
-            lastCompletion: preferences.lastCompassCheck)
-    }
-
-    private var isCheckUnderway: Bool {
-        switch state {
-        case .inProgress, .paused: return true
-        case .notStarted, .finished: return false
-        }
-    }
-
     /// Comparing with the start of the check keeps a deliberate second check on the same day running.
     private var wasCompletedOnAnotherDevice: Bool {
-        guard isCheckUnderway, let runningCheck else { return false }
-        return preferences.lastCompassCheck > runningCheck.lastCompletion
+        guard let lastCompletionAtStart else { return false }
+        return preferences.lastCompassCheck > lastCompletionAtStart
     }
 
     /// An unfinished check from an earlier period must start over, but never while the user is looking at it.
     private func discardOutdatedCheck() {
-        guard isCheckUnderway, !uiState.showCompassCheckDialog, let runningCheck,
-            runningCheck.periodStart != timeProvider.getCompassCheckInterval().start
+        guard state.isUnderway, !uiState.showCompassCheckDialog,
+            preferences.compassCheckStepIdInCurrentPeriod == nil
         else { return }
         logger.info("Discarding unfinished compass check from an earlier period")
         state = .notStarted
-        if preferences.compassCheckStepIdInCurrentPeriod == nil {
-            preferences.clearCompassCheckProgress()
-        }
+        preferences.clearCompassCheckProgress()
     }
 
     // MARK: - Compass Check Logic
@@ -228,12 +193,6 @@ public final class CompassCheckManager {
     }
 
     func moveStateForward() {
-        // Executing the step would demote the priorities just chosen on the other device
-        if wasCompletedOnAnotherDevice {
-            endCompassCheck(didFinishCompassCheck: false)
-            return
-        }
-
         // Check if another device has progressed further - sync to their step
         if let remoteStepId = preferences.compassCheckStepIdInCurrentPeriod,
            isStepAhead(remoteStepId, of: currentStep.id) {
@@ -339,7 +298,6 @@ public final class CompassCheckManager {
         uiState.showCompassCheckDialog = false
 
         timer.cancelTimer()
-        stopSyncCheckTimer()
 
         let didCCAlreadyHappenInCurrentInterval = preferences.didCompassCheckToday
 
@@ -415,45 +373,8 @@ public final class CompassCheckManager {
             if !isLateUpdate, let step = steps.first(where: { $0.id == savedStepId }) {
                 logger.info("Compass check started on another device at step '\(savedStepId)', syncing...")
                 state = .paused(step)
-                trackRunningCheck()
             }
         }
-    }
-
-    /// Check if compass check was completed on another device and update UI accordingly
-    func checkForExternalCompassCheckCompletion() {
-        if preferences.didCompassCheckToday {
-            let shouldCheck =
-                uiState.showCompassCheckDialog
-                || {
-                    switch state {
-                    case .inProgress, .paused:
-                        return true
-                    default:
-                        return false
-                    }
-                }()
-
-            if shouldCheck {
-                onPreferencesChange()
-            }
-        }
-    }
-
-    /// Start periodic sync check to detect external compass check completion
-    private func startSyncCheckTimer() {
-        syncCheckTimer?.invalidate()
-        syncCheckTimer = Timer.scheduledTimer(withTimeInterval: 30.0, repeats: true) { [weak self] _ in
-            Task { @MainActor in
-                self?.checkForExternalCompassCheckCompletion()
-            }
-        }
-    }
-
-    /// Stop the sync check timer
-    private func stopSyncCheckTimer() {
-        syncCheckTimer?.invalidate()
-        syncCheckTimer = nil
     }
 
     func startCompassCheckNow() {
@@ -464,7 +385,6 @@ public final class CompassCheckManager {
                 // Start fresh compass check from first step
                 let firstStep = steps.first ?? InformStep()
                 state = .inProgress(firstStep)
-                trackRunningCheck()
                 saveCurrentProgress()
                 uiState.showCompassCheckDialog = true
             case .paused:
@@ -527,9 +447,6 @@ public final class CompassCheckManager {
 
         uiState.showCompassCheckDialog = false
 
-        // Start sync check timer to detect external compass check completion
-        startSyncCheckTimer()
-
         // User opted out of the automatic Compass Check — cancel any pending timer.
         guard preferences.autoCompassCheckEnabled else {
             timer.cancelTimer()
@@ -551,17 +468,6 @@ public final class CompassCheckManager {
                     }
                 }
             }
-        }
-    }
-
-    func deleteNotifications() {
-        timer.cancelTimer()
-        stopSyncCheckTimer()
-        uiState.showCompassCheckDialog = false
-
-        // Cancel push notifications
-        Task {
-            await pushNotificationManager.cancelCompassCheckNotifications()
         }
     }
 

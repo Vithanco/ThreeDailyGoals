@@ -214,43 +214,6 @@ struct TestCompassCheckSynchronization {
         #expect(uiState.showCompassCheckDialog == false)
     }
 
-    // MARK: - Periodic Sync Check Tests
-
-    @Test
-    func testPeriodicSyncCheckDetectsExternalCompletion() throws {
-        let appComponents = setupApp(isTesting: true, timeProvider: createMockTimeProvider(fixedNow: Date()))
-        let preferences = appComponents.preferences
-        let timeProvider = appComponents.timeProvider
-
-        let compassCheckManager = appComponents.compassCheckManager
-        let uiState = appComponents.uiState
-
-        // Set up initial state
-        let currentInterval = timeProvider.getCompassCheckInterval()
-        preferences.lastCompassCheck = currentInterval.start.addingTimeInterval(-3600)
-        #expect(!preferences.didCompassCheckToday)
-
-        // Start compass check dialog
-        compassCheckManager.startCompassCheckNow()
-        #expect(uiState.showCompassCheckDialog == true)
-        #expect(compassCheckManager.currentStep.id == "inform")
-
-        // Simulate external completion
-        simulateExternalCompassCheckCompletion(preferences: preferences, timeProvider: timeProvider)
-        #expect(preferences.didCompassCheckToday == true)
-
-        // Manually trigger the periodic sync check
-        compassCheckManager.checkForExternalCompassCheckCompletion()
-
-        // Verify dialog is closed and state is finished
-        #expect(uiState.showCompassCheckDialog == false)
-        if case .finished = compassCheckManager.state {
-            // Success
-        } else {
-            Issue.record("Should be finished after external completion detected")
-        }
-    }
-
     // MARK: - Timer Rescheduling Tests
 
     @Test
@@ -540,39 +503,6 @@ struct TestCompassCheckSynchronization {
         // by checking that the compass check manager is ready for the next interval
         // Since didCompassCheckToday is true, the next call to setupCompassCheckNotification
         // should set up timers for the next day's interval
-    }
-
-    @Test
-    func testSyncTimerLifecycle() throws {
-        let appComponents = setupApp(isTesting: true, timeProvider: createMockTimeProvider(fixedNow: Date()))
-        let preferences = appComponents.preferences
-        let timeProvider = appComponents.timeProvider
-
-        let compassCheckManager = appComponents.compassCheckManager
-
-        // Set up initial state
-        let currentInterval = timeProvider.getCompassCheckInterval()
-        preferences.lastCompassCheck = currentInterval.start.addingTimeInterval(-3600)
-        #expect(!preferences.didCompassCheckToday)
-
-        // Start compass check (this should start the sync timer)
-        compassCheckManager.startCompassCheckNow()
-
-        // Simulate external completion
-        simulateExternalCompassCheckCompletion(preferences: preferences, timeProvider: timeProvider)
-
-        // Trigger preferences change (this should stop the sync timer)
-        compassCheckManager.onPreferencesChange()
-
-        // Verify state is finished
-        if case .finished = compassCheckManager.state {
-            // Success
-        } else {
-            Issue.record("Should be finished after external completion")
-        }
-
-        // The sync timer should be stopped when endCompassCheck is called
-        // In a real implementation, we'd verify the timer is actually stopped
     }
 }
 

@@ -157,7 +157,7 @@ public func setupApp(
     dataManager.priorityUpdater = finalPreferences
     dataManager.itemSelector = uiState
     dataManager.dataIssueReporter = uiState
-    finalPreferences.onChange = compassCheckManager.onPreferencesChange
+    finalPreferences.onExternalChange = compassCheckManager.onPreferencesChange
 
     // MARK: - Step 9: Initialize Data and Setup
     dataManager.loadData()
@@ -176,6 +176,9 @@ public func setupApp(
     }
 
     if !isTesting {
+        // Fetches whatever changed on other devices while the app wasn't running
+        NSUbiquitousKeyValueStore.default.synchronize()
+
         // Only set up notifications for production
         compassCheckManager.setupCompassCheckNotification()
     }
