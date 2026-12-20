@@ -11,6 +11,7 @@ import Testing
 @testable import Three_Daily_Goals
 @testable import tdgCoreMain
 
+// Scheduled notifications can't be observed here, so most tests only check the conditions that decide on scheduling.
 @Suite
 @MainActor
 struct TestNotificationLogic {
@@ -26,14 +27,11 @@ struct TestNotificationLogic {
         preferences: CloudPreferences, timeProvider: MockTimeProvider, pushNotificationManager: PushNotificationManager
     ) {
 
-        // Create MockTimeProvider with fixed time
         let timeProvider = MockTimeProvider(fixedNow: currentTime)
 
-        // Create app components with test setup
         let appComponents = setupApp(isTesting: true, timeProvider: timeProvider)
         let preferences = appComponents.preferences
 
-        // Set up preferences state
         preferences.daysOfCompassCheck = streakDays
         if didCompassCheckToday {
             preferences.lastCompassCheck = timeProvider.now
@@ -43,16 +41,14 @@ struct TestNotificationLogic {
             let previousIntervalStart =
                 timeProvider.calendar.date(byAdding: .day, value: -1, to: currentInterval.start)
                 ?? currentInterval.start
-            preferences.lastCompassCheck = previousIntervalStart.addingTimeInterval(3600)  // 1 hour after previous interval start
+            preferences.lastCompassCheck = previousIntervalStart.addingTimeInterval(3600)
         }
-        preferences.notificationsEnabled = true  // Enable notifications for testing
+        preferences.notificationsEnabled = true
 
-        // Set compass check time if provided
         if let checkTime = compassCheckTime {
             preferences.compassCheckTime = checkTime
         }
 
-        // Create PushNotificationManager with dependencies
         let pushNotificationManager = PushNotificationManager(preferences: preferences, timeProvider: timeProvider)
 
         return (preferences, timeProvider, pushNotificationManager)
@@ -62,7 +58,6 @@ struct TestNotificationLogic {
 
     @Test
     func testStreakReminder_Streak1Day_Pending_ShouldNotSchedule() async throws {
-        // Given: 1-day streak, CC pending, current time 10:00 AM
         let currentTime = createTime(hour: 10, minute: 0)
         let (preferences, _, pushNotificationManager) = createTestScenario(
             currentTime: currentTime,
@@ -70,12 +65,8 @@ struct TestNotificationLogic {
             didCompassCheckToday: false
         )
 
-        // When: scheduleStreakReminderNotification is called
         await pushNotificationManager.scheduleStreakReminderNotification()
 
-        // Then: No notification should be scheduled (streak < 2)
-        // Note: We can't easily test the actual notification scheduling in unit tests,
-        // but we can verify the logic conditions are met
         #expect(preferences.daysOfCompassCheck == 1, "Streak should be 1 day")
         #expect(!preferences.didCompassCheckToday, "CC should be pending")
         #expect(preferences.daysOfCompassCheck < 2, "Streak should be below threshold")
@@ -83,7 +74,6 @@ struct TestNotificationLogic {
 
     @Test
     func testStreakReminder_Streak2Days_Pending_ShouldSchedule() async throws {
-        // Given: 2-day streak, CC pending, current time 10:00 AM
         let currentTime = createTime(hour: 10, minute: 0)
         let (preferences, timeProvider, pushNotificationManager) = createTestScenario(
             currentTime: currentTime,
@@ -91,10 +81,8 @@ struct TestNotificationLogic {
             didCompassCheckToday: false
         )
 
-        // When: scheduleStreakReminderNotification is called
         await pushNotificationManager.scheduleStreakReminderNotification()
 
-        // Then: Notification should be scheduled for 11:00 AM
         #expect(preferences.daysOfCompassCheck == 2, "Streak should be 2 days")
         #expect(!preferences.didCompassCheckToday, "CC should be pending")
         #expect(preferences.daysOfCompassCheck >= 2, "Streak should meet threshold")
@@ -103,7 +91,6 @@ struct TestNotificationLogic {
 
     @Test
     func testStreakReminder_Streak2Days_DoneToday_ShouldNotSchedule() async throws {
-        // Given: 2-day streak, CC done today, current time 10:00 AM
         let currentTime = createTime(hour: 10, minute: 0)
         let (preferences, _, pushNotificationManager) = createTestScenario(
             currentTime: currentTime,
@@ -111,10 +98,8 @@ struct TestNotificationLogic {
             didCompassCheckToday: true
         )
 
-        // When: scheduleStreakReminderNotification is called
         await pushNotificationManager.scheduleStreakReminderNotification()
 
-        // Then: No notification should be scheduled (CC not pending)
         #expect(preferences.daysOfCompassCheck == 2, "Streak should be 2 days")
         #expect(preferences.didCompassCheckToday, "CC should be done today")
         #expect(preferences.daysOfCompassCheck >= 2, "Streak should meet threshold")
@@ -122,7 +107,6 @@ struct TestNotificationLogic {
 
     @Test
     func testStreakReminder_Streak5Days_Pending_ShouldSchedule() async throws {
-        // Given: 5-day streak, CC pending, current time 10:00 AM
         let currentTime = createTime(hour: 10, minute: 0)
         let (preferences, timeProvider, pushNotificationManager) = createTestScenario(
             currentTime: currentTime,
@@ -130,10 +114,8 @@ struct TestNotificationLogic {
             didCompassCheckToday: false
         )
 
-        // When: scheduleStreakReminderNotification is called
         await pushNotificationManager.scheduleStreakReminderNotification()
 
-        // Then: Notification should be scheduled for 11:00 AM
         #expect(preferences.daysOfCompassCheck == 5, "Streak should be 5 days")
         #expect(!preferences.didCompassCheckToday, "CC should be pending")
         #expect(preferences.daysOfCompassCheck >= 2, "Streak should meet threshold")
@@ -142,7 +124,6 @@ struct TestNotificationLogic {
 
     @Test
     func testStreakReminder_CurrentTimeAfter11AM_ShouldNotSchedule() async throws {
-        // Given: 2-day streak, CC pending, current time 12:00 PM
         let currentTime = createTime(hour: 12, minute: 0)
         let (preferences, timeProvider, pushNotificationManager) = createTestScenario(
             currentTime: currentTime,
@@ -150,10 +131,8 @@ struct TestNotificationLogic {
             didCompassCheckToday: false
         )
 
-        // When: scheduleStreakReminderNotification is called
         await pushNotificationManager.scheduleStreakReminderNotification()
 
-        // Then: No notification should be scheduled (11 AM already passed)
         #expect(preferences.daysOfCompassCheck == 2, "Streak should be 2 days")
         #expect(!preferences.didCompassCheckToday, "CC should be pending")
         #expect(preferences.daysOfCompassCheck >= 2, "Streak should meet threshold")
@@ -162,7 +141,6 @@ struct TestNotificationLogic {
 
     @Test
     func testStreakReminder_CurrentTimeExactly11AM_ShouldNotSchedule() async throws {
-        // Given: 2-day streak, CC pending, current time exactly 11:00 AM
         let currentTime = createTime(hour: 11, minute: 0)
         let (preferences, timeProvider, pushNotificationManager) = createTestScenario(
             currentTime: currentTime,
@@ -170,10 +148,8 @@ struct TestNotificationLogic {
             didCompassCheckToday: false
         )
 
-        // When: scheduleStreakReminderNotification is called
         await pushNotificationManager.scheduleStreakReminderNotification()
 
-        // Then: No notification should be scheduled (11 AM already reached)
         #expect(preferences.daysOfCompassCheck == 2, "Streak should be 2 days")
         #expect(!preferences.didCompassCheckToday, "CC should be pending")
         #expect(preferences.daysOfCompassCheck >= 2, "Streak should meet threshold")
@@ -184,7 +160,6 @@ struct TestNotificationLogic {
 
     @Test
     func testSystemNotification_CCPending_ShouldSchedule() async throws {
-        // Given: CC pending, time set to 6:00 PM, current time 2:00 PM
         let currentTime = createTime(hour: 14, minute: 0)
         let compassCheckTime = createTime(hour: 18, minute: 0)
         let (preferences, timeProvider, pushNotificationManager) = createTestScenario(
@@ -194,16 +169,13 @@ struct TestNotificationLogic {
             compassCheckTime: compassCheckTime
         )
 
-        // Create a mock CompassCheckManager
         let appComponents = setupApp(isTesting: true, timeProvider: timeProvider)
         let compassCheckManager = appComponents.compassCheckManager
 
-        // When: scheduleSystemPushNotification is called
         await pushNotificationManager.scheduleSystemPushNotification(
             model: compassCheckManager
         )
 
-        // Then: Notification should be scheduled for 6:00 PM
         #expect(!preferences.didCompassCheckToday, "CC should be pending")
         #expect(preferences.compassCheckTimeComponents.hour == 18, "Compass check time should be 6 PM")
         #expect(preferences.compassCheckTimeComponents.minute == 0, "Compass check minute should be 0")
@@ -211,7 +183,6 @@ struct TestNotificationLogic {
 
     @Test
     func testSystemNotification_CCDoneToday_SkipsToNextPeriod() async throws {
-        // Given: CC done today, time set to 6:00 PM, current time 2:00 PM
         let currentTime = createTime(hour: 14, minute: 0)
         let compassCheckTime = createTime(hour: 18, minute: 0)
         let (preferences, timeProvider, pushNotificationManager) = createTestScenario(
@@ -221,16 +192,13 @@ struct TestNotificationLogic {
             compassCheckTime: compassCheckTime
         )
 
-        // Create a mock CompassCheckManager
         let appComponents = setupApp(isTesting: true, timeProvider: timeProvider)
         let compassCheckManager = appComponents.compassCheckManager
 
-        // When: scheduleSystemPushNotification is called
         await pushNotificationManager.scheduleSystemPushNotification(
             model: compassCheckManager
         )
 
-        // Then: today's reminder is skipped and only the next one is scheduled
         #expect(preferences.didCompassCheckToday, "CC should be done today")
         let trigger = pushNotificationManager.compassCheckTrigger
         let expected = timeProvider.calendar.dateComponents(
@@ -244,7 +212,6 @@ struct TestNotificationLogic {
 
     @Test
     func testStreakReminder_AtMidnight_ShouldSchedule() async throws {
-        // Given: 2-day streak, CC pending, current time midnight
         let currentTime = createTime(hour: 0, minute: 0)
         let (preferences, timeProvider, pushNotificationManager) = createTestScenario(
             currentTime: currentTime,
@@ -252,10 +219,8 @@ struct TestNotificationLogic {
             didCompassCheckToday: false
         )
 
-        // When: scheduleStreakReminderNotification is called
         await pushNotificationManager.scheduleStreakReminderNotification()
 
-        // Then: Notification should be scheduled for 11:00 AM
         #expect(preferences.daysOfCompassCheck == 2, "Streak should be 2 days")
         #expect(!preferences.didCompassCheckToday, "CC should be pending")
         #expect(timeProvider.now < createTime(hour: 11, minute: 0), "Current time should be before 11 AM")
@@ -263,7 +228,6 @@ struct TestNotificationLogic {
 
     @Test
     func testStreakReminder_At10_59AM_ShouldSchedule() async throws {
-        // Given: 2-day streak, CC pending, current time 10:59 AM
         let currentTime = createTime(hour: 10, minute: 59)
         let (preferences, timeProvider, pushNotificationManager) = createTestScenario(
             currentTime: currentTime,
@@ -271,10 +235,8 @@ struct TestNotificationLogic {
             didCompassCheckToday: false
         )
 
-        // When: scheduleStreakReminderNotification is called
         await pushNotificationManager.scheduleStreakReminderNotification()
 
-        // Then: Notification should be scheduled for 11:00 AM
         #expect(preferences.daysOfCompassCheck == 2, "Streak should be 2 days")
         #expect(!preferences.didCompassCheckToday, "CC should be pending")
         #expect(timeProvider.now < createTime(hour: 11, minute: 0), "Current time should be before 11 AM")
@@ -282,7 +244,6 @@ struct TestNotificationLogic {
 
     @Test
     func testStreakReminder_At11_01AM_ShouldNotSchedule() async throws {
-        // Given: 2-day streak, CC pending, current time 11:01 AM
         let currentTime = createTime(hour: 11, minute: 1)
         let (preferences, timeProvider, pushNotificationManager) = createTestScenario(
             currentTime: currentTime,
@@ -290,10 +251,8 @@ struct TestNotificationLogic {
             didCompassCheckToday: false
         )
 
-        // When: scheduleStreakReminderNotification is called
         await pushNotificationManager.scheduleStreakReminderNotification()
 
-        // Then: No notification should be scheduled (11 AM already passed)
         #expect(preferences.daysOfCompassCheck == 2, "Streak should be 2 days")
         #expect(!preferences.didCompassCheckToday, "CC should be pending")
         #expect(timeProvider.now > createTime(hour: 11, minute: 0), "Current time should be after 11 AM")
@@ -303,8 +262,6 @@ struct TestNotificationLogic {
 
     @Test
     func testNotificationConditions_AllScenarios() async throws {
-        // Test all combinations of conditions
-
         let testCases: [(streak: Int, doneToday: Bool, currentHour: Int, shouldSchedule: Bool, description: String)] = [
             (1, false, 10, false, "1-day streak, pending, 10 AM - should not schedule"),
             (2, false, 10, true, "2-day streak, pending, 10 AM - should schedule"),
@@ -322,7 +279,6 @@ struct TestNotificationLogic {
                 didCompassCheckToday: testCase.doneToday
             )
 
-            // Test the conditions that would determine scheduling
             let shouldSchedule =
                 preferences.daysOfCompassCheck >= 2 && !preferences.didCompassCheckToday
                 && timeProvider.now < createTime(hour: 11, minute: 0)
@@ -337,7 +293,6 @@ struct TestNotificationLogic {
 
     @Test
     func testStreakReminder_NotificationsDisabled_ShouldNotSchedule() async throws {
-        // Given: 2-day streak, CC pending, but notifications disabled
         let currentTime = createTime(hour: 10, minute: 0)
         let (preferences, _, pushNotificationManager) = createTestScenario(
             currentTime: currentTime,
@@ -345,13 +300,10 @@ struct TestNotificationLogic {
             didCompassCheckToday: false
         )
 
-        // Disable notifications
         preferences.notificationsEnabled = false
 
-        // When: scheduleStreakReminderNotification is called
         await pushNotificationManager.scheduleStreakReminderNotification()
 
-        // Then: No notification should be scheduled (notifications disabled)
         #expect(preferences.daysOfCompassCheck == 2, "Streak should be 2 days")
         #expect(!preferences.didCompassCheckToday, "CC should be pending")
         #expect(!preferences.notificationsEnabled, "Notifications should be disabled")
@@ -359,7 +311,6 @@ struct TestNotificationLogic {
 
     @Test
     func testSystemNotification_NotificationsDisabled_ShouldNotSchedule() async throws {
-        // Given: CC pending, but notifications disabled
         let currentTime = createTime(hour: 14, minute: 0)
         let compassCheckTime = createTime(hour: 18, minute: 0)
         let (preferences, timeProvider, pushNotificationManager) = createTestScenario(
@@ -369,19 +320,15 @@ struct TestNotificationLogic {
             compassCheckTime: compassCheckTime
         )
 
-        // Disable notifications
         preferences.notificationsEnabled = false
 
-        // Create a mock CompassCheckManager
         let appComponents = setupApp(isTesting: true, timeProvider: timeProvider)
         let compassCheckManager = appComponents.compassCheckManager
 
-        // When: scheduleSystemPushNotification is called
         await pushNotificationManager.scheduleSystemPushNotification(
             model: compassCheckManager
         )
 
-        // Then: No notification should be scheduled (notifications disabled)
         #expect(!preferences.didCompassCheckToday, "CC should be pending")
         #expect(!preferences.notificationsEnabled, "Notifications should be disabled")
     }

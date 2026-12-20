@@ -45,7 +45,6 @@ public struct StorageKeys: Sendable {
         self.id = id
     }
 
-    // Core app keys
     public static let daysOfCompassCheck = StorageKeys("daysOfCompassCheck")
     public static let longestStreak = StorageKeys("longestStreak")
     public static let currentCompassCheckIntervalStart = StorageKeys("currentCompassCheckIntervalStart")
@@ -54,40 +53,31 @@ public struct StorageKeys: Sendable {
     public static let expiryAfter = StorageKeys("expiryAfter")
     public static let lastCompassCheckString = StorageKeys("lastCompassCheckString")
 
-    // Compass check keys
     public static let compassCheckTimeHour = StorageKeys("compassCheckTimeHour")
     public static let compassCheckTimeMinute = StorageKeys("compassCheckTimeMinute")
     public static let currentCompassCheckStepId = StorageKeys("currentCompassCheckStepId")
     public static let currentCompassCheckPeriodStart = StorageKeys("currentCompassCheckPeriodStart")
 
-    // Priority keys
     public static func priority(_ number: Int) -> StorageKeys {
         return StorageKeys("priority\(number)")
     }
 
-    // Priority UUID keys
     public static func priorityUUID(_ number: Int) -> StorageKeys {
         return StorageKeys("priorityUUID\(number)")
     }
 
-    // Dynamic step keys
     public static func compassCheckStepIsEnabledKey(_ stepId: String) -> StorageKeys {
         return StorageKeys("compassCheck.step.\(stepId)")
     }
 
-    // Notifications key
     public static let notificationsEnabled = StorageKeys("notificationsEnabled")
 
-    // Automatic Compass Check key
     public static let autoCompassCheckEnabled = StorageKeys("autoCompassCheckEnabled")
 
-    // Calendar integration key
     public static let targetCalendarIdentifier = StorageKeys("targetCalendarIdentifier")
 
-    // Get me a Task widget - selected quadrant key
     public static let selectedQuadrant = StorageKeys("selectedQuadrant")
 
-    // Short ID prefix key
     public static let shortIdPrefix = StorageKeys("shortIdPrefix")
 }
 
@@ -101,7 +91,6 @@ public protocol KeyValueStorage {
     func bool(forKey key: StorageKeys, default defaultValue: Bool) -> Bool
     func set(_ value: Bool, forKey key: StorageKeys)
 
-    /// Calls the handler whenever another device changed the stored values.
     func observeExternalChanges(_ handler: @escaping @MainActor @Sendable () -> Void)
 }
 
@@ -174,7 +163,7 @@ final public class CloudPreferences {
     /// Called after another device changed any preference, never for changes made on this device.
     public var onExternalChange: (() -> Void)?
 
-    // Stored properties that trigger @Observable notifications
+    // Cached because @Observable can't see changes inside the store
     private var _daysOfCompassCheck: Int = 0
     private var _lastCompassCheck: Date = Date()
     private var _expiryAfter: Int = 30
@@ -229,7 +218,6 @@ final public class CloudPreferences {
             _lastCompassCheck = date
         }
         _expiryAfter = Self.storedExpiryAfter(in: store)
-        // Clear the cache so values are reloaded on next access
         _compassCheckStepToggles = [:]
         onExternalChange?()
     }
@@ -271,10 +259,8 @@ extension CloudPreferences {
     }
 
     private var didCompassCheckLastInterval: Bool {
-        // Get the current interval
         let currentInterval = timeProvider.getCompassCheckInterval()
 
-        // Calculate the previous interval by going back 24 hours from the start of current interval
         let previousIntervalStart =
             timeProvider.calendar.date(byAdding: .day, value: -1, to: currentInterval.start) ?? currentInterval.start
         let previousInterval = DateInterval(start: previousIntervalStart, end: currentInterval.start)
@@ -372,40 +358,32 @@ extension CloudPreferences {
 
     // MARK: - Compass Check Step Toggles
 
-    /// Get the enabled state for a compass check step by its ID
     public func isCompassCheckStepEnabled(stepId: String) -> Bool {
-        // Check if we have it in memory
         if let cachedValue = _compassCheckStepToggles[stepId] {
             return cachedValue
         }
 
-        // Load from storage with step-specific default
         let stepKey = StorageKeys.compassCheckStepIsEnabledKey(stepId)
         let defaultValue = getDefaultEnabledForStep(stepId: stepId)
         let storedValue = store.bool(forKey: stepKey, default: defaultValue)
 
-        // Cache the value
         _compassCheckStepToggles[stepId] = storedValue
         return storedValue
     }
 
-    /// Set the enabled state for a compass check step by its ID
     public func setCompassCheckStepEnabled(stepId: String, enabled: Bool) {
-        // Update the private variable
         _compassCheckStepToggles[stepId] = enabled
 
-        // Store to persistent storage using individual key
         let stepKey = StorageKeys.compassCheckStepIsEnabledKey(stepId)
         store.set(enabled, forKey: stepKey)
     }
 
-    /// Get the default enabled state for a step
     private func getDefaultEnabledForStep(stepId: String) -> Bool {
         switch stepId {
         case "plan":
             return false  // "coming soon"
         default:
-            return true  // all other steps enabled by default
+            return true
         }
     }
 
@@ -420,8 +398,6 @@ extension CloudPreferences {
         }
     }
 
-    /// Whether the app automatically opens the Compass Check dialog at the scheduled time.
-    /// When false, the Compass Check can still be started manually.
     public var autoCompassCheckEnabled: Bool {
         get {
             return store.bool(forKey: StorageKeys.autoCompassCheckEnabled, default: true)
@@ -433,7 +409,6 @@ extension CloudPreferences {
 
     // MARK: - Calendar Integration
 
-    /// The calendar identifier for scheduling tasks
     public var targetCalendarId: String? {
         get {
             return store.string(forKey: StorageKeys.targetCalendarIdentifier)
@@ -445,7 +420,6 @@ extension CloudPreferences {
 
     // MARK: - Compass Check Progress Persistence
 
-    /// The ID of the current compass check step
     public var currentCompassCheckStepId: String? {
         get {
             return store.string(forKey: StorageKeys.currentCompassCheckStepId)
@@ -455,7 +429,6 @@ extension CloudPreferences {
         }
     }
 
-    /// The start of the compass check period when CC began
     public var currentCompassCheckPeriodStart: Date? {
         get {
             return store.date(forKey: StorageKeys.currentCompassCheckPeriodStart)
@@ -469,7 +442,6 @@ extension CloudPreferences {
         }
     }
 
-    /// The saved step, unless it was left over from an earlier compass check period.
     public var compassCheckStepIdInCurrentPeriod: String? {
         guard let periodStart = currentCompassCheckPeriodStart,
             timeProvider.getCompassCheckInterval().contains(periodStart)
@@ -477,7 +449,6 @@ extension CloudPreferences {
         return currentCompassCheckStepId
     }
 
-    /// Clear the compass check progress (when finished or cancelled)
     public func clearCompassCheckProgress() {
         currentCompassCheckStepId = nil
         currentCompassCheckPeriodStart = nil
@@ -485,17 +456,14 @@ extension CloudPreferences {
 
     // MARK: - Get me a Task Widget Support
 
-    /// Get the selected quadrant for the Get me a Task widget
     public func getSelectedQuadrant() -> String? {
         return store.string(forKey: StorageKeys.selectedQuadrant)
     }
 
-    /// Set the selected quadrant for the Get me a Task widget
     public func setSelectedQuadrant(_ quadrant: String) {
         store.set(quadrant, forKey: StorageKeys.selectedQuadrant)
     }
 
-    /// Clear the selected quadrant
     public func clearSelectedQuadrant() {
         store.set(nil, forKey: StorageKeys.selectedQuadrant)
     }
@@ -563,7 +531,6 @@ extension CKContainer {
     public static var isProductionEnvironment: Bool {
         let container = CKContainer.default()
         if let containerID = container.value(forKey: "containerID") as? NSObject {
-            //  debugPrint("containerID: \(containerID)")
             return containerID.description.contains("Production")
         }
         return false

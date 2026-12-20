@@ -26,7 +26,6 @@ public class PushNotificationDelegate: NSObject, @preconcurrency UNUserNotificat
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
 
-        // Determine the user action
         switch response.actionIdentifier {
         case UNNotificationDefaultActionIdentifier:
             Task {
@@ -46,7 +45,6 @@ public final class PushNotificationManager {
     private var center: UNUserNotificationCenter { UNUserNotificationCenter.current() }
     private var delegate: PushNotificationDelegate?
 
-    // Injected dependencies
     private let preferences: CloudPreferences
     private let timeProvider: TimeProvider
 
@@ -70,11 +68,9 @@ public final class PushNotificationManager {
 
         center.removePendingNotificationRequests(withIdentifiers: [streakReminderId])
 
-        // Schedule 1 hour before end of planning cycle (which is noon)
         let planningCycleEnd = timeProvider.getCompassCheckInterval().end
         let reminderTime = planningCycleEnd.addingTimeInterval(-Seconds.oneHour)
 
-        // Don't schedule if reminder time has already passed
         guard reminderTime > timeProvider.now else { return }
 
         let content = UNMutableNotificationContent()
@@ -86,7 +82,7 @@ public final class PushNotificationManager {
             identifier: streakReminderId, content: content, trigger: oneTimeTrigger(at: reminderTime))
 
         do {
-            try await center.add(request)  // stays on MainActor, no extra Task, no captured stored property
+            try await center.add(request)
         } catch {
             print("Not able to add streak reminder notification: \(error.localizedDescription)")
         }

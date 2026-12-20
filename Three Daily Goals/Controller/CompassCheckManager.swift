@@ -67,7 +67,6 @@ public final class CompassCheckManager {
 
     let timer: CompassCheckTimer = .init()
 
-    // Compass check state
     var state: CompassCheckState = .notStarted {
         didSet {
             guard state.isUnderway != oldValue.isUnderway else { return }
@@ -75,10 +74,8 @@ public final class CompassCheckManager {
         }
     }
 
-    /// Tells a completion on another device apart from one that preceded the check underway.
     private var lastCompletionAtStart: Date?
 
-    /// Get the current step from the state
     var currentStep: any CompassCheckStep {
         switch state {
         case .notStarted, .finished:
@@ -88,14 +85,12 @@ public final class CompassCheckManager {
         }
     }
 
-    // Dependencies
     private let dataManager: DataManager
     private let uiState: UIStateManager
     private let preferences: CloudPreferences
     let timeProvider: TimeProvider
     private let pushNotificationManager: PushNotificationManager
 
-    // Step management
     let steps: [any CompassCheckStep]
 
     var os: SupportedOS {
@@ -124,13 +119,11 @@ public final class CompassCheckManager {
         self.pushNotificationManager = pushNotificationManager
         self.steps = steps
 
-        // Load saved state if available and still valid
         loadSavedState()
     }
 
     // MARK: - State Persistence
 
-    /// Load saved compass check state from preferences
     private func loadSavedState() {
         guard let savedStepId = preferences.currentCompassCheckStepId else { return }
 
@@ -146,7 +139,6 @@ public final class CompassCheckManager {
         state = .paused(step)
     }
 
-    /// Save current compass check progress to preferences
     private func saveCurrentProgress() {
         let currentInterval = timeProvider.getCompassCheckInterval()
 
@@ -156,7 +148,6 @@ public final class CompassCheckManager {
             preferences.currentCompassCheckPeriodStart = currentInterval.start
             logger.info("Saved compass check progress: step=\(step.id), period=\(currentInterval.start)")
         case .notStarted, .finished:
-            // Clear saved state when not in progress
             preferences.clearCompassCheckProgress()
             logger.info("Cleared compass check progress (state: \(self.state))")
         }
@@ -193,37 +184,30 @@ public final class CompassCheckManager {
     }
 
     func moveStateForward() {
-        // Check if another device has progressed further - sync to their step
         if let remoteStepId = preferences.compassCheckStepIdInCurrentPeriod,
            isStepAhead(remoteStepId, of: currentStep.id) {
             logger.info("Remote device is ahead at step '\(remoteStepId)', syncing...")
             if let remoteStep = steps.first(where: { $0.id == remoteStepId }) {
                 state = .inProgress(remoteStep)
-                // Don't save - we're syncing TO remote, not FROM local
+                // Not saved: this step came from the other device
                 processSilentSteps()
                 return
             }
         }
 
-        // Execute the current step's action
         executeCurrentStep()
 
-        // Find and move to the next step
         if let nextStep = getNextStep(from: currentStep, os: os) {
             state = .inProgress(nextStep)
 
-            // Save progress after moving to next step
             saveCurrentProgress()
 
-            // Process any silent steps that follow
             processSilentSteps()
         } else {
-            // No more steps, finish the compass check
             endCompassCheck(didFinishCompassCheck: true)
         }
     }
 
-    /// Go back to the previous visible step (skipping silent steps)
     func goBackOneStep() {
         guard canGoBack else { return }
 
@@ -234,20 +218,14 @@ public final class CompassCheckManager {
         }
     }
 
-    /// Whether we can go back (not on first visible step)
     var canGoBack: Bool {
         return getPreviousVisibleStep(from: currentStep) != nil
     }
 
-    /// Steps the user will see in the dialog — drives the progress bar.
-    /// Excludes silent steps and steps the user has disabled in preferences.
-    /// Stable across navigation (does not depend on `isApplicable`, which can change as data changes).
     var visibleSteps: [any CompassCheckStep] {
         steps.filter { !$0.isSilent && preferences.isCompassCheckStepEnabled(stepId: $0.id) }
     }
 
-    /// Zero-based index of the current step within `visibleSteps`.
-    /// Returns 0 when not started, and the last index when finished.
     var currentVisibleIndex: Int {
         let visible = visibleSteps
         guard !visible.isEmpty else { return 0 }
@@ -265,7 +243,6 @@ public final class CompassCheckManager {
         return getButtonText(for: currentStep, os: os)
     }
 
-    /// Check if the compass check is finished
     var isFinished: Bool {
         if case .finished = state {
             return true
@@ -273,42 +250,34 @@ public final class CompassCheckManager {
         return false
     }
 
-    /// Get the current step's view
     @ViewBuilder
     func getCurrentStepView() -> some View {
         currentStep.view(compassCheckManager: self)
     }
 
     func cancelCompassCheck() {
-        // Just close the dialog - state is already saved
         uiState.showCompassCheckDialog = false
-        // Don't change state - keep it as is (will be .paused from saveCurrentProgress or already paused)
-        // Restart timer for regular time
         setupCompassCheckNotification()
     }
 
     func endCompassCheck(didFinishCompassCheck: Bool) {
-        // Set state to finished BEFORE closing dialog to prevent brief flash of first step
+        // Before closing the dialog, which would otherwise briefly show the first step
         state = .finished
 
-        // Clear saved progress
         preferences.clearCompassCheckProgress()
 
-        // Close dialog after state is set
         uiState.showCompassCheckDialog = false
 
         timer.cancelTimer()
 
         let didCCAlreadyHappenInCurrentInterval = preferences.didCompassCheckToday
 
-        // setting last review date
         if didFinishCompassCheck {
             if !didCCAlreadyHappenInCurrentInterval {
                 let secondsOfLastCCBeforeCurrentInterval: TimeInterval = timeProvider.getCompassCheckInterval().start
                     .timeIntervalSince(preferences.lastCompassCheck)
                 if !(0...Seconds.fullDay).contains(secondsOfLastCCBeforeCurrentInterval) {
-                    // reset the streak to 0
-                    preferences.daysOfCompassCheck = 0  // will soon be set to 1
+                    preferences.daysOfCompassCheck = 0
                 }
                 preferences.daysOfCompassCheck = preferences.daysOfCompassCheck + 1
                 if preferences.daysOfCompassCheck > preferences.longestStreak {
@@ -321,12 +290,9 @@ public final class CompassCheckManager {
         dataManager.updateUndoRedoStatus()
         setupCompassCheckNotification()
 
-        // The @Observable mechanism in CloudPreferences will automatically trigger UI updates
-        // when the stored properties change, so no manual UI refresh is needed
     }
 
     func resumeCompassCheck() {
-        // Resume from paused state
         if case .paused(let step) = state {
             state = .inProgress(step)
         }
@@ -354,15 +320,12 @@ public final class CompassCheckManager {
             return
         }
 
-        // We have a saved step - sync to it if different from current
         switch state {
         case .inProgress(let currentStep), .paused(let currentStep):
             if currentStep.id != savedStepId {
-                // Step changed externally, sync to the new step
                 if let newStep = steps.first(where: { $0.id == savedStepId }) {
                     logger.info("Step changed on another device from '\(currentStep.id)' to '\(savedStepId)', syncing...")
                     state = .inProgress(newStep)
-                    // Don't close dialog - just update to show the new step
                 } else {
                     logger.warning("External step ID '\(savedStepId)' not found in steps")
                 }
@@ -382,17 +345,14 @@ public final class CompassCheckManager {
             discardOutdatedCheck()
             switch state {
             case .notStarted, .finished:
-                // Start fresh compass check from first step
                 let firstStep = steps.first ?? InformStep()
                 state = .inProgress(firstStep)
                 saveCurrentProgress()
                 uiState.showCompassCheckDialog = true
             case .paused:
-                // Resume from saved state
                 state = .inProgress(currentStep)
                 uiState.showCompassCheckDialog = true
             case .inProgress:
-                // Already in progress, just show dialog
                 uiState.showCompassCheckDialog = true
             }
         }
@@ -401,11 +361,10 @@ public final class CompassCheckManager {
     var nextRegularCompassCheckTime: Date {
         var result = self.preferences.compassCheckTime
         if timeProvider.isDate(preferences.lastCompassCheck, inSameDayAs: result) {
-            // review happened today, let's do it tomorrow
             result = timeProvider.addADay(result)
-        } else {  // today's review missing
+        } else {
             if result < timeProvider.now {
-                //regular time passed by, now just do it in 5 minutes to allow app to fully load
+                // Gives the app time to load
                 return timeProvider.now.addingTimeInterval(Seconds.oneMin)
             }
         }
@@ -415,18 +374,15 @@ public final class CompassCheckManager {
     func onCCNotification() {
         discardOutdatedCheck()
 
-        // Check if we're resuming from a paused state first
         if case .paused = state {
             resumeCompassCheck()
             return
         }
 
-        // If compass check dialog is already showing, don't start another one
         if uiState.showCompassCheckDialog {
             return
         }
 
-        // Don't interrupt other dialogs - they will naturally close and CC can be started manually
         if uiState.showInfoMessage || uiState.showExportDialog || uiState.showImportDialog || uiState.showSettingsDialog
         {
             return
@@ -447,16 +403,13 @@ public final class CompassCheckManager {
 
         uiState.showCompassCheckDialog = false
 
-        // User opted out of the automatic Compass Check — cancel any pending timer.
         guard preferences.autoCompassCheckEnabled else {
             timer.cancelTimer()
             return
         }
 
-        // Don't set up timer if CompassCheck already happened in current interval
         guard !preferences.didCompassCheckToday else { return }
 
-        // Only set up timer if notifications are authorized
         Task {
             let isAuthorized = await pushNotificationManager.checkNotificationAuthorization()
             if isAuthorized {
@@ -473,7 +426,6 @@ public final class CompassCheckManager {
 
     // MARK: - Command Buttons
 
-    /// Compass check button for app commands
     var compassCheckButton: some View {
         Button(action: { self.startCompassCheckNow() }) {
             Label("Compass Check", systemImage: imgCompassCheck)
@@ -486,12 +438,10 @@ public final class CompassCheckManager {
 
     // MARK: - Step Management Methods
 
-    /// Get the index of a step by its ID
     func stepIndex(of stepId: String) -> Int? {
         return steps.firstIndex { $0.id == stepId }
     }
 
-    /// Check if a step (by ID) is ahead of another step (by ID)
     private func isStepAhead(_ stepId: String, of otherStepId: String) -> Bool {
         guard let stepIdx = stepIndex(of: stepId),
               let otherIdx = stepIndex(of: otherStepId) else {
@@ -500,17 +450,14 @@ public final class CompassCheckManager {
         return stepIdx > otherIdx
     }
 
-    /// Get the previous visible (non-silent) step, skipping silent and disabled steps
     private func getPreviousVisibleStep(from currentStep: any CompassCheckStep) -> (any CompassCheckStep)? {
         guard let currentIndex = steps.firstIndex(where: { $0.id == currentStep.id }), currentIndex > 0 else {
             return nil
         }
 
-        // Look backwards for the previous step that should not be skipped and is not silent
         for i in stride(from: currentIndex - 1, through: 0, by: -1) {
             let step = steps[i]
 
-            // Check if step should be skipped (includes user toggles and platform-specific logic)
             if !shouldSkipStep(step) && !step.isSilent {
                 return step
             }
@@ -519,68 +466,53 @@ public final class CompassCheckManager {
         return nil
     }
 
-    /// Get the next step in the flow, skipping steps that should be skipped
     private func getNextStep(from currentStep: any CompassCheckStep, os: SupportedOS) -> (any CompassCheckStep)? {
         let currentIndex = steps.firstIndex { $0.id == currentStep.id } ?? 0
 
-        // Look for the next step that should not be skipped
         for i in (currentIndex + 1)..<steps.count {
             let step = steps[i]
 
-            // Check if step should be skipped (includes user toggles and platform-specific logic)
             if !shouldSkipStep(step) {
                 return step
             }
         }
 
-        // If no next step found, we're at the end
         return nil
     }
 
-    /// Get the button text for the current step
     private func getButtonText(for currentStep: any CompassCheckStep, os: SupportedOS) -> String {
         let nextVisibleStep = getNextVisibleStep(from: currentStep, os: os)
 
-        // If this is the last visible step, show "Finish"
         if nextVisibleStep == nil {
             return "Finish"
         }
 
-        // For all other cases, show "Next"
         return "Next"
     }
 
-    /// Check if the current step should be skipped
     private func shouldSkipStep(_ step: any CompassCheckStep) -> Bool {
-        // First check if the user has disabled this step
         if !isStepEnabled(step) {
             return true
         }
 
-        // Then check if the step is applicable
         return !step.isApplicable(dataManager: dataManager, timeProvider: timeProvider)
     }
 
-    /// Check if a step is enabled by the user
     private func isStepEnabled(_ step: any CompassCheckStep) -> Bool {
         return preferences.isCompassCheckStepEnabled(stepId: step.id)
     }
 
     // MARK: - State Machine Helper Methods
 
-    /// Execute the current step's action
     private func executeCurrentStep() {
         currentStep.act(dataManager: dataManager, timeProvider: timeProvider, preferences: preferences)
     }
 
-    /// Process any silent steps that follow the current step
     private func processSilentSteps() {
         while currentStep.isSilent {
             executeCurrentStep()
 
-            // Find the next step after this silent one
             guard let nextStep = getNextStep(from: currentStep, os: os) else {
-                // No more steps, finish the compass check
                 endCompassCheck(didFinishCompassCheck: true)
                 break
             }
@@ -589,27 +521,21 @@ public final class CompassCheckManager {
         }
     }
 
-    /// Get the next visible (non-silent) step for button text logic
     private func getNextVisibleStep(from currentStep: any CompassCheckStep, os: SupportedOS) -> (any CompassCheckStep)?
     {
         let currentIndex = steps.firstIndex { $0.id == currentStep.id } ?? 0
 
-        // Look for the next step that should not be skipped and is not silent
         for i in (currentIndex + 1)..<steps.count {
             let step = steps[i]
 
-            // Check if step should be skipped (includes user toggles and platform-specific logic)
             if !shouldSkipStep(step) {
-                // If this step is silent, continue looking for the next visible step
                 guard step.isSilent else {
                     return step
                 }
-                // Recursively find the next visible step after this silent one
                 return getNextVisibleStep(from: step, os: os)
             }
         }
 
-        // If no next visible step found, we're at the end
         return nil
     }
 }
