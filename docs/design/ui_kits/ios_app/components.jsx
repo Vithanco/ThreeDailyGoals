@@ -5,7 +5,7 @@ const { useState } = React;
 
 const TDG_COLORS = {
   accent:   '#EA580C',           // brand orange — keep full strength, it's intentional
-  priority: '#E6A012',           // amber/gold — distinct from brand (was #E8900A)
+  priority: '#E8900A',           // orange — distinct from brand #EA580C
   open:     '#3B82C4',           // muted blue (was #007AFF)
   pending:  '#B59A00',           // muted gold (was #CCAA00)
   closed:   '#4A9E6A',           // muted green (was #34C759)

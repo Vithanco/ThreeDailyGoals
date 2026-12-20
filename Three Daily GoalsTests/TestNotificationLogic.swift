@@ -210,7 +210,7 @@ struct TestNotificationLogic {
     }
 
     @Test
-    func testSystemNotification_CCDoneToday_ShouldNotSchedule() async throws {
+    func testSystemNotification_CCDoneToday_SkipsToNextPeriod() async throws {
         // Given: CC done today, time set to 6:00 PM, current time 2:00 PM
         let currentTime = createTime(hour: 14, minute: 0)
         let compassCheckTime = createTime(hour: 18, minute: 0)
@@ -230,8 +230,13 @@ struct TestNotificationLogic {
             model: compassCheckManager
         )
 
-        // Then: No notification should be scheduled (CC not pending)
+        // Then: today's reminder is skipped and only the next one is scheduled
         #expect(preferences.didCompassCheckToday, "CC should be done today")
+        let trigger = pushNotificationManager.compassCheckTrigger
+        let expected = timeProvider.calendar.dateComponents(
+            [.year, .month, .day, .hour, .minute], from: timeProvider.addADay(compassCheckTime))
+        #expect(!trigger.repeats)
+        #expect(trigger.dateComponents == expected)
         #expect(preferences.compassCheckTimeComponents.hour == 18, "Compass check time should be 6 PM")
     }
 

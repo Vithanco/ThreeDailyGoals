@@ -1,10 +1,19 @@
 # AGENTS.md
 
-This file provides guidance to AI coding assistants (Claude Code, Cursor, GitHub Copilot, etc.) when working with code in this repository.
+This file is the single source of guidance for AI coding assistants (Claude Code, Cursor, GitHub Copilot, etc.) working in this repository. `CLAUDE.md` only imports it.
 
 ## Project Overview
 
 Three Daily Goals is a productivity iOS/macOS application built with SwiftUI and SwiftData. It helps users manage tasks using a priority-based system with a unique "Compass Check" review workflow. The app supports CloudKit sync, widgets, share extensions, and multi-platform deployment (iOS, macOS).
+
+## Design System
+
+`docs/design/` is the source of truth for every visual rule: colours, tokens, tag chips, icon meanings, voice and tone. Start with its `README.md`, which says which files are binding (`README.md`, `colors_and_type.css`, `preview/`) and which are proposals or reference mocks. It is also an agent skill, linked from `.agents/skills/three-daily-goals-design`.
+
+- **Visual changes start in the design system**, then get applied to Swift in the same PR (title prefix `[Design]`). Layout fixes that already follow the rules don't touch it.
+- The Swift mirrors are `ColorRelated.swift`, `IconsRelated.swift` and `TagView.swift`. `DesignSystemColorSyncTests` fails when the CSS colour tokens and `ColorRelated.swift` disagree.
+- Translate the design system into idiomatic SwiftUI (Dynamic Type, HIG spacing). Don't pixel-match its px values.
+- Don't build anything from `designs/` unless asked.
 
 ## Build Commands
 
@@ -15,21 +24,21 @@ xcodebuild -project "Three Daily Goals.xcodeproj" -scheme "Three Daily Goals" -c
 
 ### Running Tests
 ```bash
-# Run all tests
-xcodebuild test -project "Three Daily Goals.xcodeproj" -scheme "Three Daily Goals" -destination "platform=iOS Simulator,name=iPhone 15,OS=latest"
-
-# Run specific test target
+# Unit tests (always run before committing)
 xcodebuild test -project "Three Daily Goals.xcodeproj" -scheme "Three Daily Goals" -destination "platform=iOS Simulator,name=iPhone 15,OS=latest" -only-testing:Three_Daily_GoalsTests
 
-# Run UI tests
-xcodebuild test -project "Three Daily Goals.xcodeproj" -scheme "Three Daily Goals" -destination "platform=iOS Simulator,name=iPhone 15,OS=latest" -only-testing:Three_Daily_GoalsUITests
+# A single test
+xcodebuild test -project "Three Daily Goals.xcodeproj" -scheme "Three Daily Goals" -destination "platform=iOS Simulator,name=iPhone 15,OS=latest" -only-testing:Three_Daily_GoalsTests/TestClassName/testMethodName
 ```
+
+**Never run** `Three Daily GoalsUITests`, `run_tests_optimized.sh` (includes UI tests) or `run_share_extension_tests.sh` unless explicitly asked.
+
+After every change, make sure all tests in `Three Daily GoalsTests` compile and pass, new features have tests, and unnecessary comments are removed.
 
 ### Testing the Swift Package (tdgCore)
 ```bash
 cd tdgCore
-swift test
-swift build
+xcodebuild test -scheme tdgCore-Package -destination "platform=macOS"
 ```
 
 ## Architecture
@@ -107,13 +116,17 @@ These managers are created once during `setupApp()` and shared across all views 
 
 The Compass Check is a customizable multi-step daily review workflow. Steps are defined as protocol implementations:
 
-**CompassCheckStep Protocol:**
+**CompassCheckStep Protocol** (`Domain/CompassCheckStep.swift`):
 ```swift
-protocol CompassCheckStep {
+public protocol CompassCheckStep: Equatable {
     var id: String { get }
-    var title: String { get }
-    var icon: String { get }
-    func performAction(manager: CompassCheckManager) async -> String
+    var name: String { get }
+    var description: String { get }
+    func view(compassCheckManager: CompassCheckManager) -> AnyView
+    func act(dataManager: DataManager, timeProvider: TimeProvider, preferences: CloudPreferences)
+    func isApplicable(dataManager: DataManager, timeProvider: TimeProvider) -> Bool  // default provided
+    var isSilent: Bool { get }                                                        // default provided
+    func configurationView() -> AnyView?
 }
 ```
 
@@ -192,7 +205,7 @@ This project follows a strict Test-Driven Development (TDD) methodology:
 - Custom loaders can be passed to `setupApp()` for specific test scenarios
 
 **Test Frameworks:**
-- Non-GUI tests use Swift Testing framework (`@Test`, `#expect()`)
+- Non-GUI tests use Swift Testing framework (`@Test`, `#expect()`); keep them small and focused with descriptive names, covering edge cases and errors
 - UI tests use XCTest for view initialization
 - Mock `NSItemProvider` for simulating shared content
 - Test utilities in `ShareExtensionTestUtilities.swift`
@@ -231,7 +244,6 @@ State transitions create `Comment` entries for audit trail. Use methods like `cl
 - Uses SwiftData's automatic CloudKit sync via `ModelConfiguration.CloudKitDatabase.automatic`
 - `CloudPreferences` class manages user settings in CloudKit key-value store
 - Preferences stored with `StorageKeys` (e.g., `StorageKeys.accentColorString`)
-- Priority tasks synced for widgets via `storePriorityTaskInCloudKitRecord()`
 
 ### Time Abstraction
 
@@ -275,10 +287,20 @@ ModelContext has `UndoManager` enabled. DataManager provides `undoButton` and `r
 - Sendable conformance for data passed across actor boundaries
 - tdgCore package targets iOS 26, macOS 26, watchOS 11
 
+## Critical Rules
+
+- **Cross-platform**: All code must run on both iOS and macOS. Only use UIKit/AppKit where both platforms are handled.
+- **Apple guidelines**: Follow the Human Interface Guidelines (or warn when deviating) and the App Store guidelines.
+- **Light and dark**: Every visual must work in both appearances.
+- **Keyboard shortcuts**: Add keyboard shortcuts for all buttons and commands.
+- **Documentation**: Keep it minimal, current and accurate. Explain why, never how.
+- **Only commit when explicitly requested.**
+- **Do not use git worktrees.** Work directly in the main repository.
+
 ## Development Workflow
 
 ### Testing Workflow
-- **Always run tests before committing** - Use `xcodebuild test` or `swift test` (for tdgCore package)
+- **Always run tests before committing** - Use `xcodebuild test` (main app and the `tdgCore-Package` scheme)
 - **Fix all test failures before creating PR** - No exceptions; the entire test suite must be green
 - **Add tests for any code you change** - Even if not explicitly requested, always add or update tests
 - **Use TDD approach** - Write failing test first, then implement fix (see Testing Strategy above)
@@ -293,7 +315,7 @@ ModelContext has `UndoManager` enabled. DataManager provides `undoButton` and `r
   ```
 
 ### Pre-Commit Checklist
-1. All tests pass (`xcodebuild test` for main app, `swift test` for tdgCore)
+1. All tests pass (`xcodebuild test` for main app, `xcodebuild test -scheme tdgCore-Package` for tdgCore)
 2. No compiler warnings
 3. Code follows SwiftUI best practices (see above)
 4. SF Symbols are declared in `IconsRelated.swift`
@@ -302,7 +324,7 @@ ModelContext has `UndoManager` enabled. DataManager provides `undoButton` and `r
 
 ### PR Conventions
 - **Title format:** `[Component] Description`
-  - Examples: `[CompassCheck] Fix step navigation bug`, `[Storage] Add migration for SchemaV3_7`, `[Widget] Update priority display`
+  - Examples: `[CompassCheck] Fix step navigation bug`, `[Storage] Add migration for SchemaV3_7`, `[Widget] Update priority display`, `[Design] Adopt amber priority colour`
 - **Always run full test suite before creating PR**
 - **Include test evidence** - Mention which tests were added/updated
 - **Reference AGENTS.md sections** - If following specific guidelines (e.g., TDD, SwiftUI best practices), mention them
@@ -331,7 +353,7 @@ ModelContext has `UndoManager` enabled. DataManager provides `undoButton` and `r
 
 ### Adding a New Compass Check Step
 1. Create new step class conforming to `CompassCheckStep` in `Domain/CompassCheckSteps/`
-2. Implement `id`, `title`, `icon`, and `performAction()`
+2. Implement `id`, `name`, `description`, `view(compassCheckManager:)`, `act(...)` and `configurationView()`
 3. Add to `CompassCheckManager.DEFAULT_STEPS` array
 4. Create corresponding view in `Presentation/Review/` if step needs custom UI
 5. Add preference toggle in `CompassCheckStepsPreferencesView`
@@ -348,14 +370,13 @@ ModelContext has `UndoManager` enabled. DataManager provides `undoButton` and `r
 ```bash
 # Run all share extension tests
 xcodebuild test -project "Three Daily Goals.xcodeproj" -scheme "Three Daily Goals" -destination "platform=iOS Simulator,name=iPhone 15,OS=latest" -only-testing:Three_Daily_GoalsTests/TestShareFlow
-
-# Or use the provided script
-./run_share_extension_tests.sh
 ```
+`./run_share_extension_tests.sh` exists but only run it when explicitly asked.
 
 ## URL Schemes
 
 - `three-daily-goals://task/{uuid}` - Open specific task
+- `three-daily-goals://new-task` - Create a new task
 - `three-daily-goals://app` - Just open the app
 
 Handle in `handleURL()` function in Three_Daily_GoalsApp.swift.
@@ -465,7 +486,8 @@ This project follows modern SwiftUI conventions and best practices. When writing
    - UI Control Icons (`imgAddItem`, `imgPreferences`, `imgSparkles`, etc.)
    - Import/Export Icons (`imgExport`, `imgImport`, `imgStats`)
    - Settings Icons (`imgListBulletClipboard`, `imgTagCircleFill`, etc.)
-   - Energy-Effort Matrix Icons (`imgBrainHeadProfile`, `imgTortoiseFill`, `imgBoltFill`)
+   - Energy-Effort Matrix Icons (`imgEemDeepWork`, `imgEemSteadyProgress`, `imgEemSprintTasks`, `imgEemEasyWins`)
+   - Icon meanings (which symbol stands for which state or concept) are part of the design system; see its Iconography table
 
 ### SwiftData Considerations
 
@@ -537,12 +559,15 @@ This project follows modern SwiftUI conventions and best practices. When writing
 
 ### Code Organization
 
+- DRY and SOLID; use `Result` or `throws` consistently; `guard` for early exits
 - Keep files focused on a single responsibility
 - Use meaningful file names that reflect the content
 - Group related functionality together in directories
 - Follow the existing project structure (Presentation/, Domain/, Storage/, etc.)
 
 ### Custom Colors
+
+Colour values come from the design system (`docs/design/colors_and_type.css`); change them there first, then in `ColorRelated.swift`.
 
 When using custom color extensions (like `Color.open`, `Color.priority`, `Color.closed`):
 - Wrap in `Color` type when used with `.foregroundStyle()` to avoid compilation errors

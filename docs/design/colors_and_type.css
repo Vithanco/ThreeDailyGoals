@@ -1,7 +1,8 @@
 /**
  * Three Daily Goals — Design Tokens
- * Source of truth: tdgCore/Sources/tdgCoreWidget/Helpers/ColorRelated.swift
- *                  www.threedailygoals.com/bright.css
+ * This file is the source of truth. Change it first, then mirror the change in
+ * tdgCore/Sources/tdgCoreWidget/Helpers/ColorRelated.swift.
+ * DesignSystemColorSyncTests (tdgCoreWidgetTests) fails when the two disagree.
  *
  * Font: System UI stack (no custom fonts used)
  * Google Fonts substitute: none needed — system fonts are intentional
@@ -38,12 +39,19 @@
   --color-neutral-800:     #424242;
 
   /* Task State Colors — muted/softened from raw system defaults */
-  --color-state-priority:  #E6A012;   /* amber/gold — distinct from brand #EA580C (was #E8900A) */
+  --color-state-priority:  #E8900A;   /* orange, distinct from brand #EA580C */
   --color-state-open:      #3B82C4;   /* muted blue    (was system #007AFF) */
   --color-state-pending:   #B59A00;   /* muted gold    (was system #FFCC00) */
   --color-state-closed:    #4A9E6A;   /* muted green   (was system #34C759) */
   --color-state-dead:      #8C7058;   /* muted brown   (was system #A2845E) */
   --color-state-due-soon:  #D94F47;   /* muted red     (was system #FF3B30) */
+
+  /* List container background tints (light mode only) */
+  --color-list-bg-priority: #FFF8EE;
+  --color-list-bg-open:     #EEF4FF;
+  --color-list-bg-pending:  #FFFBEE;
+  --color-list-bg-closed:   #EEFFF3;
+  --color-list-bg-dead:     #F5F0EA;
 
   /* Energy-Effort Matrix (muted pastels) */
   --color-eem-deep-work:       #B4A5D5;  /* soft lavender — High Energy, Big Task */
@@ -77,7 +85,6 @@
  *   - App: ColorRelated.swift (neutral800 cards, neutral700 borders in dark)
  *   - App: TaskAsLine.swift, ListView.swift (cardBackground, cardBorder, listBackground)
  *   - State colors: lifted to be lighter/more saturated for dark bg contrast
- *   - EEM pastels: slightly brightened so they don't muddy against dark surfaces
  */
 @media (prefers-color-scheme: dark) {
   :root {
@@ -86,18 +93,12 @@
     --color-bg:   #111111;   /* near-black, not pure black */
 
     /* Task state colors — lighter/more saturated for dark bg */
-    --color-state-priority:  #F5BB2E;   /* brighter amber for dark bg */
+    --color-state-priority:  #F5A623;   /* brighter orange for dark bg */
     --color-state-open:      #5B9FE0;   /* lighter blue */
     --color-state-pending:   #D4B800;   /* brighter gold */
     --color-state-closed:    #5DC389;   /* lighter green */
     --color-state-dead:      #A8896C;   /* lighter brown */
     --color-state-due-soon:  #F06B63;   /* lighter red */
-
-    /* EEM pastels — slightly brighter on dark */
-    --color-eem-deep-work:       #C4B5E5;  /* lavender +10% L */
-    --color-eem-steady-progress: #8DCACB;  /* teal +10% L */
-    --color-eem-sprint-tasks:    #F8BBB0;  /* coral +10% L */
-    --color-eem-easy-wins:       #BCE3CA;  /* mint +10% L */
   }
 
   /* Flip semantic surface vars — matches app's dark mode card/border choices */
@@ -123,6 +124,7 @@
 }
 
 /* ─── TYPOGRAPHY TOKENS ───────────────────────────────────────────────────── */
+/* Web and marketing only. The app uses SwiftUI Dynamic Type (.body, .headline, …), never fixed sizes. */
 :root {
   /* Font stack — system UI, intentional (matches app's Dynamic Type) */
   --font-sans:    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
@@ -255,7 +257,7 @@ body, .tdg-body {
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
 }
-.tdg-state-priority  { background: rgba(230,160,18,0.16); color: #8C6000; }
+.tdg-state-priority  { background: rgba(232,144,10,0.16); color: #8C5500; }
 .tdg-state-open      { background: rgba(59,130,196,0.15); color: #1E5A99; }
 .tdg-state-pending   { background: rgba(181,154,0,0.15);  color: #7A6200; }
 .tdg-state-closed    { background: rgba(74,158,106,0.15); color: #2A6B45; }
@@ -279,15 +281,22 @@ body, .tdg-body {
 }
 .tdg-btn-primary:hover { background: var(--color-accent-hover); }
 
-/* Tag pill */
+/* Tag chip — mirrors TagView.swift. Rounded rect, never a pill. */
 .tdg-tag {
   display: inline-block;
   padding: 2px 8px;
+  background: rgba(234, 88, 12, 0.1);
+  color: #B84509;
+  border-radius: var(--radius-md);
+  font-size: 12px;              /* SwiftUI .caption */
+  font-weight: var(--weight-medium);
+}
+.tdg-tag.selected {
   background: var(--accent);
   color: var(--accent-fg);
-  border-radius: var(--radius-md);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
+}
+@media (prefers-color-scheme: dark) {
+  .tdg-tag:not(.selected) { color: rgba(234, 88, 12, 0.9); }
 }
 
 /* Blockquote */

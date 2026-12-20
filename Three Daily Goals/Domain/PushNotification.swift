@@ -95,8 +95,7 @@ public final class PushNotificationManager {
     }
 
     func scheduleSystemPushNotification(model: CompassCheckManager) async {
-        // Only schedule if notifications are enabled and compass check is pending
-        guard preferences.notificationsEnabled && !preferences.didCompassCheckToday else {
+        guard preferences.notificationsEnabled else {
             center.removePendingNotificationRequests(withIdentifiers: [id])
             return
         }
@@ -116,14 +115,23 @@ public final class PushNotificationManager {
             content.title = "Time for the daily Compass Check!"
             content.body = "Click here for starting the Compass Check"
 
-            let trigger = UNCalendarNotificationTrigger(
-                dateMatching: preferences.compassCheckTimeComponents, repeats: true)
-            let request = UNNotificationRequest(identifier: id, content: content, trigger: trigger)
+            let request = UNNotificationRequest(identifier: id, content: content, trigger: compassCheckTrigger)
 
             try await center.add(request)
         } catch {
             print("Authorization/scheduling failed: \(error.localizedDescription)")
         }
+    }
+
+    /// A repeating trigger can't skip today, so once today's check is done only the next reminder is scheduled.
+    var compassCheckTrigger: UNCalendarNotificationTrigger {
+        guard preferences.didCompassCheckToday else {
+            return UNCalendarNotificationTrigger(
+                dateMatching: preferences.compassCheckTimeComponents, repeats: true)
+        }
+        let components = timeProvider.calendar.dateComponents(
+            [.year, .month, .day, .hour, .minute], from: preferences.firstCompassCheckTimeOfNextPeriod)
+        return UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
     }
 
     /// Cancel all compass check related notifications

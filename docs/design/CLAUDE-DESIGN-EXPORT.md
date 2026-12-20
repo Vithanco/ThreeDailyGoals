@@ -1,3 +1,5 @@
+> **Historical.** This is the original Claude Design handoff note. It is superseded by README.md: this repo now owns the design system, Claude Design is no longer used, and its "pixel-perfect" instruction does not apply.
+
 # CODING AGENTS: READ THIS FIRST
 
 This is a **handoff bundle** from Claude Design (claude.ai/design).
