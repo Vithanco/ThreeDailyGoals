@@ -30,6 +30,12 @@ public struct PreferencesView: View {
                 .tabItem {
                     Label("Tags", systemImage: imgTagCircleFill)
                 }
+            #if os(macOS)
+                AIClientsPreferencesView()
+                    .tabItem {
+                        Label("AI clients", systemImage: imgAIClients)
+                    }
+            #endif
             #if DEBUG
                 DebugPreferencesView()
                     .tabItem {

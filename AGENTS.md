@@ -232,7 +232,9 @@ See `SHARE_EXTENSION_TESTING.md` for comprehensive test harness documentation.
 
 ### MCP Server
 
-`tdg-mcp-server` is a macOS command-line tool that lets AI clients read, create and edit tasks over stdio. It opens the app's database in the App Group directly, so use an in-memory container for tests (`tdgCoreMCPTests`), never the real server.
+`tdg-mcp-server` is a macOS command-line tool that lets AI clients read, create and edit tasks over stdio. It ships inside the Mac app (`Contents/MacOS`), and Settings → AI clients shows how to connect it. Because AI clients launch it rather than the app, it has its own sandbox entitlements.
+
+It opens the app's database in the App Group directly, so use an in-memory container for tests (`tdgCoreMCPTests`), never the real server. To try a Debug build by hand, pass `enable-testing` for sample tasks in memory.
 
 A command-line tool can't have the app's iCloud entitlements, so it works with the app through the App Group:
 - `PreferencesFile`: the app's copy of the preferences the server reads

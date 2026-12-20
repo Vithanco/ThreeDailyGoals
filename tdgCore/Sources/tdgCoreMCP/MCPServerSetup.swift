@@ -15,21 +15,21 @@ public final class TDGMCPServer {
     private let server: Server
     private let router: MCPToolRouter
 
-    public init(container: ModelContainer, timeProvider: TimeProvider = RealTimeProvider()) {
+    /// `sharedFolder` is where the app leaves its preferences; nil keeps the server independent of the app.
+    public init(container: ModelContainer, sharedFolder: URL?, timeProvider: TimeProvider = RealTimeProvider()) {
         self.server = Server(
             name: "Three Daily Goals",
             version: "1.0.0",
             capabilities: .init(tools: .init(listChanged: false))
         )
-        let folder = AppGroup.folder
         self.router = MCPToolRouter(
             container: container,
             timeProvider: timeProvider,
             loadPreferences: {
-                folder.flatMap { PreferencesFile(folder: $0).read() }
+                sharedFolder.flatMap { PreferencesFile(folder: $0).read() }
                     .map { CloudPreferences(store: $0, timeProvider: timeProvider) }
             },
-            onPriorityChange: { folder.map(PriorityChangeSignal.init)?.send() })
+            onPriorityChange: { sharedFolder.map(PriorityChangeSignal.init)?.send() })
     }
 
     public func start() async throws {

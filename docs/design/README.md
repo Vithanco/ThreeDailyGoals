@@ -247,6 +247,8 @@ The app exclusively uses **Apple SF Symbols** — no external icon libraries, no
 | `imgPlus` | `plus.circle.fill` | Add task |
 | `imgTrash` | `trash` | Delete |
 | `imgPreferences` | `gearshape` | Settings |
+| `imgAIClients` | `app.connected.to.app.below.fill` | Connecting AI clients |
+| `imgCopy` | `doc.on.doc` | Copy to the clipboard |
 | `imgStats` | `chart.bar.fill` | Stats |
 | `imgEemDeepWork` | `brain.head.profile` | Deep Work quadrant |
 | `imgEemSteadyProgress` | `tortoise.fill` | Steady Progress quadrant |

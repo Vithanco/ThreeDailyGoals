@@ -82,6 +82,10 @@
 		7FCC100400000000TSIDP2 /* TestShortIdPreference.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FCC100300000000TSIDP1 /* TestShortIdPreference.swift */; };
 		7FCCAUTO2E7B12340033A100 /* TestAutoCompassCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FAUTOCC00000000000AUTO2 /* TestAutoCompassCheck.swift */; };
 		7FA1D0C82F9E4B1000C3A5E1 /* TestPrioritiesFromMCPServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FA1D0C72F9E4B1000C3A5E1 /* TestPrioritiesFromMCPServer.swift */; };
+		7FA1D0D62F9E4B1000C3A5E1 /* tdg-mcp-server in Embed MCP Server */ = {isa = PBXBuildFile; fileRef = 7FA76E9A2F6C885500716CA1 /* tdg-mcp-server */; platformFilters = (macos, ); settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		7FA1D0D52F9E4B1000C3A5E1 /* TestMCPClientSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FA1D0D42F9E4B1000C3A5E1 /* TestMCPClientSetup.swift */; };
+		7FA1D0D32F9E4B1000C3A5E1 /* AIClientsPreferencesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FA1D0D22F9E4B1000C3A5E1 /* AIClientsPreferencesView.swift */; };
+		7FA1D0D12F9E4B1000C3A5E1 /* MCPClientSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FA1D0D02F9E4B1000C3A5E1 /* MCPClientSetup.swift */; };
 		7FCCPROG2E7B12340033A100 /* TestCompassCheckProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FCCPROG2E7B12340033A1FF /* TestCompassCheckProgress.swift */; };
 		7FD7165C2EF46A2200DB4561 /* TestCompassCheckNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FD7165B2EF46A2200DB4561 /* TestCompassCheckNavigation.swift */; };
 		7FE1FDE62E42845B0016C181 /* iosShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7FE1FDDC2E42845B0016C181 /* iosShare.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -145,6 +149,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		7FA1D0D92F9E4B1000C3A5E1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E561D6D02B1F54A6003BE36F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7FA76E992F6C885500716CA1;
+			remoteInfo = "tdg-mcp-server";
+		};
 		7F18FA942FD256B0005BD8A3 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 7F18F9CC2FD256B0005BD8A3 /* Collections.xcodeproj */;
@@ -267,6 +278,17 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		7FA1D0D72F9E4B1000C3A5E1 /* Embed MCP Server */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 6;
+			files = (
+				7FA1D0D62F9E4B1000C3A5E1 /* tdg-mcp-server in Embed MCP Server */,
+			);
+			name = "Embed MCP Server";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		7FA76E982F6C885500716CA1 /* CopyFiles */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -342,6 +364,9 @@
 		7FAE86C12E8F210A00CAF597 /* TestUndoRedo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestUndoRedo.swift; sourceTree = "<group>"; };
 		7FAUTOCC00000000000AUTO2 /* TestAutoCompassCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestAutoCompassCheck.swift; sourceTree = "<group>"; };
 		7FA1D0C72F9E4B1000C3A5E1 /* TestPrioritiesFromMCPServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestPrioritiesFromMCPServer.swift; sourceTree = "<group>"; };
+		7FA1D0D42F9E4B1000C3A5E1 /* TestMCPClientSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestMCPClientSetup.swift; sourceTree = "<group>"; };
+		7FA1D0D22F9E4B1000C3A5E1 /* AIClientsPreferencesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIClientsPreferencesView.swift; sourceTree = "<group>"; };
+		7FA1D0D02F9E4B1000C3A5E1 /* MCPClientSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPClientSetup.swift; sourceTree = "<group>"; };
 		7FB3574E2E5B5009004581B7 /* CompassCheckManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompassCheckManager.swift; sourceTree = "<group>"; };
 		7FB357562E5B5020004581B7 /* PriorityUpdater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PriorityUpdater.swift; sourceTree = "<group>"; };
 		7FB357592E5B5040004581B7 /* ItemSelector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemSelector.swift; sourceTree = "<group>"; };
@@ -649,6 +674,8 @@
 				E53C13132B6BED3B00E51553 /* CompassCheckPreferencesView.swift */,
 				7F8C88AC2BF3E7D1005ACAF4 /* TagsPreferencesView.swift */,
 				7FCC100100000000GNPREF1 /* GeneralPreferencesView.swift */,
+				7FA1D0D22F9E4B1000C3A5E1 /* AIClientsPreferencesView.swift */,
+				7FA1D0D02F9E4B1000C3A5E1 /* MCPClientSetup.swift */,
 			);
 			path = Preferences;
 			sourceTree = "<group>";
@@ -738,6 +765,7 @@
 				7FC676A62E7060B900C41568 /* TestCompassCheckSynchronization.swift */,
 				7FAUTOCC00000000000AUTO2 /* TestAutoCompassCheck.swift */,
 				7FA1D0C72F9E4B1000C3A5E1 /* TestPrioritiesFromMCPServer.swift */,
+				7FA1D0D42F9E4B1000C3A5E1 /* TestMCPClientSetup.swift */,
 				7FC676A22E6F658E00C41568 /* TestDatabaseErrors.swift */,
 				7F19BFAC2E694A8B00238C81 /* TestTaskItemIsUnchanged.swift */,
 				7F19BF9C2E672BF800238C81 /* TestTags.swift */,
@@ -964,6 +992,7 @@
 				E561D6D52B1F54A6003BE36F /* Frameworks */,
 				E561D6D62B1F54A6003BE36F /* Resources */,
 				E511428A2B33768600AB6E05 /* Embed Foundation Extensions */,
+				7FA1D0D72F9E4B1000C3A5E1 /* Embed MCP Server */,
 			);
 			buildRules = (
 			);
@@ -971,6 +1000,7 @@
 				E51142A02B342E3F00AB6E05 /* PBXTargetDependency */,
 				7FE1FDE52E42845B0016C181 /* PBXTargetDependency */,
 				7F2F0A8C2E52DEB200461679 /* PBXTargetDependency */,
+				7FA1D0D82F9E4B1000C3A5E1 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				7FC676B22E706B7900C41568 /* CompassCheckSteps */,
@@ -1337,6 +1367,8 @@
 				7F2D67612C2BC13D00C893B3 /* CompassCheckPlanDay.swift in Sources */,
 				7F8C88AD2BF3E7D1005ACAF4 /* TagsPreferencesView.swift in Sources */,
 				7FCC100200000000GNPREF2 /* GeneralPreferencesView.swift in Sources */,
+				7FA1D0D32F9E4B1000C3A5E1 /* AIClientsPreferencesView.swift in Sources */,
+				7FA1D0D12F9E4B1000C3A5E1 /* MCPClientSetup.swift in Sources */,
 				E5B003102B31FE4900A90F8D /* CompassCheckDialog.swift in Sources */,
 				E561D6DC2B1F54A6003BE36F /* Three_Daily_GoalsApp.swift in Sources */,
 				E559203F2B38E8380002C709 /* TaskAsLine.swift in Sources */,
@@ -1369,6 +1401,7 @@
 				7FC676BC2E70B76200C41568 /* TestCompassCheckFlexibility.swift in Sources */,
 				7FCCAUTO2E7B12340033A100 /* TestAutoCompassCheck.swift in Sources */,
 				7FA1D0C82F9E4B1000C3A5E1 /* TestPrioritiesFromMCPServer.swift in Sources */,
+				7FA1D0D52F9E4B1000C3A5E1 /* TestMCPClientSetup.swift in Sources */,
 				7FCCPROG2E7B12340033A100 /* TestCompassCheckProgress.swift in Sources */,
 				7F2D43E32EF1AED200C527F3 /* TestEnergyEffortMatrixUI.swift in Sources */,
 				7F2D43E42EF1AED200C527F3 /* TestTaskDeletion.swift in Sources */,
@@ -1414,6 +1447,14 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		7FA1D0D82F9E4B1000C3A5E1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			platformFilters = (
+				macos,
+			);
+			target = 7FA76E992F6C885500716CA1 /* tdg-mcp-server */;
+			targetProxy = 7FA1D0D92F9E4B1000C3A5E1 /* PBXContainerItemProxy */;
+		};
 		7F2F0A8C2E52DEB200461679 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			platformFilters = (
@@ -1545,10 +1586,14 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = "tdg-mcp-server/tdg-mcp-server.entitlements";
 				CODE_SIGN_STYLE = Automatic;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
 				DEVELOPMENT_TEAM = HN3M9PRAT4;
 				ENABLE_HARDENED_RUNTIME = YES;
-				MACOSX_DEPLOYMENT_TARGET = 26.2;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.vithanco.Three-Daily-Goals.mcp-server";
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = macosx;
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -1562,10 +1607,14 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = "tdg-mcp-server/tdg-mcp-server.entitlements";
 				CODE_SIGN_STYLE = Automatic;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
 				DEVELOPMENT_TEAM = HN3M9PRAT4;
 				ENABLE_HARDENED_RUNTIME = YES;
-				MACOSX_DEPLOYMENT_TARGET = 26.2;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.vithanco.Three-Daily-Goals.mcp-server";
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = macosx;
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
