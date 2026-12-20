@@ -19,7 +19,7 @@ public final class TDGMCPServer {
     public init(container: ModelContainer, sharedFolder: URL?, timeProvider: TimeProvider = RealTimeProvider()) {
         self.server = Server(
             name: "Three Daily Goals",
-            version: "1.0.0",
+            version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown",
             capabilities: .init(tools: .init(listChanged: false))
         )
         self.router = MCPToolRouter(
