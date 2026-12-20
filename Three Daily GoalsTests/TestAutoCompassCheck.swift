@@ -68,4 +68,25 @@ struct TestAutoCompassCheck {
 
         #expect(compassCheckManager.timer.timer == nil, "Existing timer must be cancelled when auto compass check is disabled")
     }
+
+    @Test
+    func manualStartWorksWhenAutoDisabled() {
+        let app = setupApp(isTesting: true)
+        app.preferences.autoCompassCheckEnabled = false
+
+        app.compassCheckManager.startCompassCheckNow()
+
+        #expect(app.uiState.showCompassCheckDialog)
+    }
+
+    @Test(arguments: [false, true])
+    func scheduledCheckDoesNotInterruptAnOpenDialog(isSettingsOpen: Bool) {
+        let app = setupApp(isTesting: true)
+        app.preferences.lastCompassCheck = app.timeProvider.getDate(daysPrior: 2)
+        app.uiState.showSettingsDialog = isSettingsOpen
+
+        app.compassCheckManager.onCCNotification()
+
+        #expect(app.uiState.showCompassCheckDialog == !isSettingsOpen)
+    }
 }

@@ -90,4 +90,23 @@ struct TestCompassCheckProgress {
         #expect(manager.currentVisibleIndex >= 0)
         #expect(manager.currentVisibleIndex <= total - 1)
     }
+
+    @Test
+    func visibleStepsIncludesStepsThatDoNotApplyRightNow() {
+        let steps: [any CompassCheckStep] = [InformStep(), PendingResponsesStep(), ReviewStep()]
+        let app = setupApp(isTesting: true, loaderForTests: createDataLoader(), compassCheckSteps: steps)
+        #expect(app.dataManager.list(which: .pendingResponse).isEmpty)
+
+        #expect(app.compassCheckManager.visibleSteps.map(\.id) == steps.map(\.id))
+    }
+
+    @Test
+    func currentVisibleIndexIsLastWhenFinished() {
+        let steps: [any CompassCheckStep] = [InformStep(), PendingResponsesStep(), ReviewStep()]
+        let app = setupApp(isTesting: true, loaderForTests: createDataLoader(), compassCheckSteps: steps)
+
+        app.compassCheckManager.endCompassCheck(didFinishCompassCheck: true)
+
+        #expect(app.compassCheckManager.currentVisibleIndex == steps.count - 1)
+    }
 }

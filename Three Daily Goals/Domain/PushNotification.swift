@@ -26,7 +26,6 @@ public class PushNotificationDelegate: NSObject, @preconcurrency UNUserNotificat
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
 
-        // Determine the user action
         switch response.actionIdentifier {
         case UNNotificationDefaultActionIdentifier:
             Task {
@@ -46,7 +45,6 @@ public final class PushNotificationManager {
     private var center: UNUserNotificationCenter { UNUserNotificationCenter.current() }
     private var delegate: PushNotificationDelegate?
 
-    // Injected dependencies
     private let preferences: CloudPreferences
     private let timeProvider: TimeProvider
 
@@ -70,25 +68,21 @@ public final class PushNotificationManager {
 
         center.removePendingNotificationRequests(withIdentifiers: [streakReminderId])
 
-        // Schedule 1 hour before end of planning cycle (which is noon)
         let planningCycleEnd = timeProvider.getCompassCheckInterval().end
         let reminderTime = planningCycleEnd.addingTimeInterval(-Seconds.oneHour)
 
-        // Don't schedule if reminder time has already passed
         guard reminderTime > timeProvider.now else { return }
-
-        let components = timeProvider.calendar.dateComponents([.year, .month, .day, .hour, .minute], from: reminderTime)
 
         let content = UNMutableNotificationContent()
         content.title = "Keep Your Streak Alive! 🔥"
         content.body =
             "You have a \(preferences.daysOfCompassCheck)-day streak - don't break it now! Time for your Compass Check."
 
-        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
-        let request = UNNotificationRequest(identifier: streakReminderId, content: content, trigger: trigger)
+        let request = UNNotificationRequest(
+            identifier: streakReminderId, content: content, trigger: oneTimeTrigger(at: reminderTime))
 
         do {
-            try await center.add(request)  // stays on MainActor, no extra Task, no captured stored property
+            try await center.add(request)
         } catch {
             print("Not able to add streak reminder notification: \(error.localizedDescription)")
         }
@@ -129,13 +123,12 @@ public final class PushNotificationManager {
             return UNCalendarNotificationTrigger(
                 dateMatching: preferences.compassCheckTimeComponents, repeats: true)
         }
-        let components = timeProvider.calendar.dateComponents(
-            [.year, .month, .day, .hour, .minute], from: preferences.firstCompassCheckTimeOfNextPeriod)
-        return UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+        return oneTimeTrigger(at: preferences.firstCompassCheckTimeOfNextPeriod)
     }
 
-    /// Cancel all compass check related notifications
-    func cancelCompassCheckNotifications() async {
-        center.removePendingNotificationRequests(withIdentifiers: [id, streakReminderId])
+    private func oneTimeTrigger(at date: Date) -> UNCalendarNotificationTrigger {
+        UNCalendarNotificationTrigger(
+            dateMatching: timeProvider.calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date),
+            repeats: false)
     }
 }

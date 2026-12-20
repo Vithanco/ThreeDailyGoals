@@ -84,13 +84,14 @@ struct CloudPreferencesSyncTests {
     }
 
     @Test
-    func externalChangeNotifiesAndRefreshes() {
+    func onlyExternalChangesNotify() {
         let preferences = makePreferences()
         var notified = false
-        preferences.onChange = { notified = true }
-        store.set(7, forKey: .longestStreak)
-        store.set(60, forKey: .expiryAfter)
+        preferences.onExternalChange = { notified = true }
+        preferences.expiryAfter = 40
+        #expect(!notified)
 
+        store.set(60, forKey: .expiryAfter)
         store.simulateExternalChange()
 
         #expect(notified)
@@ -144,7 +145,7 @@ struct CloudPreferencesSyncTests {
         let next = preferences.firstCompassCheckTimeOfNextPeriod
 
         #expect(next >= time.getCompassCheckInterval().end)
-        #expect(time.hour(of: next) == 18)
+        #expect(next == time.todayAt(hour: 18, min: 0) || next == time.addADay(time.todayAt(hour: 18, min: 0)))
         #expect(next.timeIntervalSince(time.getCompassCheckInterval().end) < Seconds.fullDay)
     }
 }
