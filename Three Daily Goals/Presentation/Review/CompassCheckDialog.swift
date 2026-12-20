@@ -24,27 +24,20 @@ public struct CompassCheckDialog: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            // Fixed header with navigation buttons
-            HStack {
-                Text("Daily Compass Check").font(.title).foregroundStyle(Color.priority)
-                Spacer()
-                Button(action: compassCheckManager.goBackOneStep) {
-                    Text("Back")
+            // Fixed header with navigation buttons; on narrow screens the title goes above them
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    CompassCheckTitle()
+                    Spacer()
+                    CompassCheckNavigationButtons()
                 }
-                .buttonStyle(.bordered)
-                .frame(maxHeight: 30)
-                .disabled(!compassCheckManager.canGoBack)
-                Button(role: .cancel, action: compassCheckManager.cancelCompassCheck) {
-                    Text("Cancel")
-                }.buttonStyle(.bordered).frame(maxHeight: 30)
-                Button(action: compassCheckManager.moveStateForward) {
-                    Text(compassCheckManager.moveStateForwardText)
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(Color.priority)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-                }.buttonStyle(.plain)
+                VStack(alignment: .leading, spacing: 4) {
+                    CompassCheckTitle()
+                    HStack {
+                        Spacer()
+                        CompassCheckNavigationButtons()
+                    }
+                }
             }
             .padding(4)
 
@@ -83,6 +76,38 @@ public struct CompassCheckDialog: View {
     //                    sheetHeight = newHeight
     //                }
     //                .presentationDetents([.height(sheetHeight)])
+}
+
+private struct CompassCheckTitle: View {
+    var body: some View {
+        Text("Daily Compass Check").font(.title).foregroundStyle(Color.priority)
+    }
+}
+
+private struct CompassCheckNavigationButtons: View {
+    @Environment(CompassCheckManager.self) private var compassCheckManager
+
+    var body: some View {
+        HStack {
+            Button(action: compassCheckManager.goBackOneStep) {
+                Text("Back")
+            }
+            .buttonStyle(.bordered)
+            .frame(maxHeight: 30)
+            .disabled(!compassCheckManager.canGoBack)
+            Button(role: .cancel, action: compassCheckManager.cancelCompassCheck) {
+                Text("Cancel")
+            }.buttonStyle(.bordered).frame(maxHeight: 30)
+            Button(action: compassCheckManager.moveStateForward) {
+                Text(compassCheckManager.moveStateForwardText)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(Color.priority)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+            }.buttonStyle(.plain)
+        }
+    }
 }
 
 #Preview {

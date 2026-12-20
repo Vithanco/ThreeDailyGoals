@@ -22,7 +22,8 @@ extension Array {
 public struct InnerTaskItemView: View {
     @Bindable var item: TaskItem
     let allTags: [String]
-    @State var buildTag: String
+    @State private var localBuildTag: String
+    private let tagDraft: Binding<String>?
     @State var showAttachmentImporter: Bool
     @Environment(\.modelContext) private var modelContext
     @Environment(TimeProviderWrapper.self) private var timeProviderWrapper
@@ -40,15 +41,21 @@ public struct InnerTaskItemView: View {
     #endif
 
     public init(
-        item: TaskItem, allTags: [String], buildTag: String = "", showAttachmentImporter: Bool = false,
-        showAttachmentImport: Bool
+        item: TaskItem, allTags: [String], buildTag: String = "", tagDraft: Binding<String>? = nil,
+        showAttachmentImporter: Bool = false, showAttachmentImport: Bool
     ) {
         self.item = item
         self.allTags = allTags
-        self.buildTag = buildTag
+        self._localBuildTag = State(initialValue: buildTag)
+        self.tagDraft = tagDraft
         self.showAttachmentImporter = showAttachmentImporter
         self.showAttachmentImport = showAttachmentImport
         _enhancer = State(initialValue: WebPageEnhancer())
+    }
+
+    /// A caller's draft outlives this view, e.g. when folding an iPhone rebuilds the layout
+    private var buildTag: Binding<String> {
+        tagDraft ?? $localBuildTag
     }
 
     private var attachmentButton: some View {
@@ -209,10 +216,10 @@ public struct InnerTaskItemView: View {
                         .foregroundStyle(Color.neutral500)
                     HStack {
                         Text("Add new Label:")
-                        TextField("Tag Me", text: $buildTag)
+                        TextField("Tag Me", text: buildTag)
                             .textFieldStyle(.roundedBorder)
                             .onSubmit({
-                                item.addTag(buildTag)
+                                item.addTag(buildTag.wrappedValue)
                             })
                     }
                     ScrollView {

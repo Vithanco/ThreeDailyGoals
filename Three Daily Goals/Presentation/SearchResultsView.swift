@@ -162,10 +162,11 @@ struct SearchResultsView: View {
 
 private struct SearchResultRow: View {
     @Environment(UIStateManager.self) private var uiState
+    @Environment(\.usesColumnLayout) private var usesColumnLayout
     @Bindable var item: TaskItem
 
     var body: some View {
-        if isLargeDevice {
+        if usesColumnLayout {
             Button(action: {
                 uiState.select(which: item.state, item: item)
             }) {
@@ -173,7 +174,7 @@ private struct SearchResultRow: View {
             }
             .buttonStyle(PlainButtonStyle())
         } else {
-            NavigationLink(value: item) {
+            NavigationLink(value: CompactDestination.task(item)) {
                 TaskAsLine(item: item)
             }
         }

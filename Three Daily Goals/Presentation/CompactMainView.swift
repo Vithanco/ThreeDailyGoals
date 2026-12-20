@@ -1,5 +1,5 @@
 //
-//  RegularMainView.swift
+//  CompactMainView.swift
 //  Three Daily Goals
 //
 //  Created by Klaus Kneupner on 10/02/2024.
@@ -13,7 +13,7 @@ struct CompactMainView: View {
 
     var body: some View {
         @Bindable var uiState = uiState
-        return NavigationStack(path: $uiState.navigationPath) {
+        return NavigationStack(path: $uiState.compactPath) {
             LeftSideView().background(Color.background)
                 .navigationDestination(for: CompactDestination.self) { destination in
                     switch destination {
@@ -26,19 +26,12 @@ struct CompactMainView: View {
                         }
                         .background(Color.background)
                         .navigationTitle("Search")
-                        .onDisappear {
-                            // Sync search state when user swipes back
-                            guard uiState.isSearching else { return }
-                            uiState.stopSearch()
-                        }
+                    case .list(let state):
+                        ListView(whichList: state)
+                            .standardToolbar()
+                    case .task(let item):
+                        TaskItemView(item: item)
                     }
-                }
-                .navigationDestination(for: TaskItem.self) { item in
-                    TaskItemView(item: item)
-                }
-                .navigationDestination(for: TaskItemState.self) { state in
-                    ListView(whichList: state)
-                        .standardToolbar(include: !isLargeDevice)
                 }
                 .mainToolbar()
                 .standardToolbar()

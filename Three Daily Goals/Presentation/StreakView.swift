@@ -38,10 +38,8 @@ struct StreakView: View {
 }
 
 struct FullStreakView: View {
-    @Environment(CompassCheckManager.self) private var compassCheckManager
-    @Environment(CloudPreferences.self) private var preferences
-    @Environment(UIStateManager.self) private var uiState
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.hasShortHeight) private var hasShortHeight
 
     // Adaptive background color for streak view
     private var streakBackground: Color {
@@ -55,36 +53,20 @@ struct FullStreakView: View {
 
     var body: some View {
         GroupBox {
-            VStack(spacing: 8) {
-                // Streak display
-                StreakView()
-
-                Button(action: { compassCheckManager.startCompassCheckNow() }) {
-                    Label("Start Compass Check Now", systemImage: imgCompassCheck)
-                        .foregroundStyle(.white)
-                        .font(.subheadline.weight(.medium))
-                        .frame(maxWidth: .infinity)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(Color.priority)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-                        .help("Start Compass Check now")
+            // Short screens get one row, so that all of Today's Goals stay visible below
+            if hasShortHeight {
+                HStack(spacing: 8) {
+                    StreakView()
+                    Spacer(minLength: 0)
+                    StartCompassCheckButton(iconOnly: true)
+                    NewTaskButton(iconOnly: true)
                 }
-                .buttonStyle(.plain)
-
-                Button(action: { uiState.addNewItem() }) {
-                    Label("New Task", systemImage: imgPlus)
-                        .foregroundStyle(.white)
-                        .font(.subheadline.weight(.medium))
-                        .frame(maxWidth: .infinity)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(Color.open)
-                        .clipShape(.rect(cornerRadius: 6))
-                        .help("Add a new task")
+            } else {
+                VStack(spacing: 8) {
+                    StreakView()
+                    StartCompassCheckButton(iconOnly: false)
+                    NewTaskButton(iconOnly: false)
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("addTaskButton")
             }
         }
         .background(streakBackground)
@@ -94,6 +76,59 @@ struct FullStreakView: View {
                 .stroke(streakBorder, lineWidth: 0.5)
         )
         .shadow(color: .black.opacity(0.02), radius: 1, x: 0, y: 1)
+    }
+}
+
+private struct StartCompassCheckButton: View {
+    @Environment(CompassCheckManager.self) private var compassCheckManager
+    let iconOnly: Bool
+
+    var body: some View {
+        Button(action: { compassCheckManager.startCompassCheckNow() }) {
+            StreakBoxButtonLabel(
+                title: "Start Compass Check Now", systemImage: imgCompassCheck, color: Color.priority,
+                iconOnly: iconOnly
+            )
+            .help("Start Compass Check now")
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private struct NewTaskButton: View {
+    @Environment(UIStateManager.self) private var uiState
+    let iconOnly: Bool
+
+    var body: some View {
+        Button(action: { uiState.addNewItem() }) {
+            StreakBoxButtonLabel(title: "New Task", systemImage: imgPlus, color: Color.open, iconOnly: iconOnly)
+                .help("Add a new task")
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("addTaskButton")
+    }
+}
+
+private struct StreakBoxButtonLabel: View {
+    let title: String
+    let systemImage: String
+    let color: Color
+    let iconOnly: Bool
+
+    var body: some View {
+        Group {
+            if iconOnly {
+                Label(title, systemImage: systemImage).labelStyle(.iconOnly)
+            } else {
+                Label(title, systemImage: systemImage).frame(maxWidth: .infinity)
+            }
+        }
+        .foregroundStyle(.white)
+        .font(.subheadline.weight(.medium))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(color)
+        .clipShape(.rect(cornerRadius: 6))
     }
 }
 

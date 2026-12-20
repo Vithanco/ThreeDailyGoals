@@ -12,12 +12,11 @@ import tdgCoreWidget
 struct RegularMainView: View {
     @Environment(CloudPreferences.self) private var preferences
     @Environment(UIStateManager.self) private var uiState
-    @State private var columnVisibility = NavigationSplitViewVisibility.all
 
     var body: some View {
         @Bindable var uiState = uiState
 
-        return NavigationSplitView(columnVisibility: $columnVisibility) {
+        return NavigationSplitView(columnVisibility: $uiState.columnVisibility) {
             LeftSideView().background(Color.background).frame(maxHeight: .infinity)
                 .navigationSplitViewColumnWidth(min: 300, ideal: 400)
                 .mainToolbar()

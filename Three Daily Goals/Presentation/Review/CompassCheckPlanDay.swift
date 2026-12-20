@@ -26,6 +26,7 @@ public struct CompassCheckPlanDay: View {
     @Environment(CloudPreferences.self) private var preferences
     @Environment(CompassCheckManager.self) private var compassCheckManager
     @Environment(TimeProviderWrapper.self) private var timeProviderWrapper
+    @Environment(\.usesColumnLayout) private var usesColumnLayout
     @State private var eventMgr: EventManager?
     @State private var events: [any CalendarEventRepresentable] = []
     @State private var date: Date
@@ -356,7 +357,7 @@ public struct CompassCheckPlanDay: View {
                             .font(.title2)
                             .foregroundStyle(Color.priority)
 
-                        Text(isLargeDevice
+                        Text(usesColumnLayout
                             ? "Drag tasks to calendar to schedule them"
                             : "Schedule your priority tasks to your calendar")
                             .font(.subheadline)

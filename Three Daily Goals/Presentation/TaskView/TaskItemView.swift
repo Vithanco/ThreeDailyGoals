@@ -12,8 +12,16 @@ import tdgCoreMain
 struct TaskItemView: View {
     @Environment(CloudPreferences.self) private var preferences
     @Environment(DataManager.self) private var dataManager
+    @Environment(UIStateManager.self) private var uiState
     @Environment(\.colorScheme) private var colorScheme
     @Bindable var item: TaskItem
+
+    private var tagDraft: Binding<String> {
+        Binding(
+            get: { uiState.tagDraft(for: item) },
+            set: { uiState.setTagDraft($0, for: item) }
+        )
+    }
 
     var body: some View {
         ScrollView {
@@ -25,6 +33,7 @@ struct TaskItemView: View {
                         InnerTaskItemView(
                             item: item,
                             allTags: dataManager.activeTags.asArray,
+                            tagDraft: tagDraft,
                             showAttachmentImport: true
                         )
 
@@ -40,6 +49,7 @@ struct TaskItemView: View {
                             InnerTaskItemView(
                                 item: item,
                                 allTags: dataManager.activeTags.asArray,
+                                tagDraft: tagDraft,
                                 showAttachmentImport: true
                             )
                             .frame(maxWidth: .infinity)
@@ -55,6 +65,7 @@ struct TaskItemView: View {
                             InnerTaskItemView(
                                 item: item,
                                 allTags: dataManager.allTags.asArray,
+                                tagDraft: tagDraft,
                                 showAttachmentImport: true
                             )
                             .frame(maxWidth: .infinity)
