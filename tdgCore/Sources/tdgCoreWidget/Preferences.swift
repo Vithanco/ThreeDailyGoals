@@ -14,12 +14,29 @@ private let logger = Logger(
     category: String(describing: CloudPreferences.self)
 )
 
-let cloudDateFormatter: DateFormatter = {
-    let result = DateFormatter()
-    result.dateStyle = .medium
-    result.timeStyle = .short
-    return result
-}()
+/// Dates sync between devices with different locales, so they are stored as ISO 8601.
+enum CloudDate {
+    static func string(from date: Date) -> String {
+        date.formatted(.iso8601)
+    }
+
+    static func date(from string: String) -> Date? {
+        if let date = try? Date(string, strategy: .iso8601) {
+            return date
+        }
+        return legacyFormatters.lazy.compactMap { $0.date(from: string) }.first
+    }
+
+    /// Older app versions stored dates as localised text in the writing device's locale.
+    private static let legacyFormatters: [DateFormatter] =
+        ([Locale.current] + ["en_US", "en_GB", "de_DE"].map(Locale.init(identifier:))).map { locale in
+            let formatter = DateFormatter()
+            formatter.locale = locale
+            formatter.dateStyle = .medium
+            formatter.timeStyle = .short
+            return formatter
+        }
+}
 
 public struct StorageKeys: Sendable {
     public let id: String
@@ -81,11 +98,11 @@ public protocol KeyValueStorage {
     func string(forKey key: StorageKeys) -> String?
     func set(_ aString: String?, forKey key: StorageKeys)
 
-    func date(forKey key: StorageKeys) -> Date
-    func set(_ aDate: Date, forKey key: StorageKeys)
-
     func bool(forKey key: StorageKeys, default defaultValue: Bool) -> Bool
     func set(_ value: Bool, forKey key: StorageKeys)
+
+    /// Calls the handler whenever another device changed the stored values.
+    func observeExternalChanges(_ handler: @escaping @MainActor @Sendable () -> Void)
 }
 
 extension KeyValueStorage {
@@ -93,27 +110,37 @@ extension KeyValueStorage {
         return string(forKey: key) ?? defaultValue
     }
 
-    public func date(forKey key: StorageKeys) -> Date {
-        if let dateAsString = string(forKey: key),
-            let result = cloudDateFormatter.date(from: dateAsString)
-        {
-            return result
-        }
-        set(cloudDateFormatter.string(from: Date.now), forKey: StorageKeys.lastCompassCheckString)
-        return Date.now
+    public func date(forKey key: StorageKeys) -> Date? {
+        return string(forKey: key).flatMap(CloudDate.date(from:))
     }
 
     public func set(_ aDate: Date, forKey key: StorageKeys) {
-        set(cloudDateFormatter.string(from: aDate), forKey: key)
+        set(CloudDate.string(from: aDate), forKey: key)
     }
 }
 
 // Wrapper class to avoid infinite recursion
 public class CloudKeyValueStore: KeyValueStorage {
     private let store: NSUbiquitousKeyValueStore
+    private var observers: [NSObjectProtocol] = []
 
     public init(store: NSUbiquitousKeyValueStore) {
         self.store = store
+    }
+
+    deinit {
+        observers.forEach(NotificationCenter.default.removeObserver)
+    }
+
+    public func observeExternalChanges(_ handler: @escaping @MainActor @Sendable () -> Void) {
+        observers.append(
+            NotificationCenter.default.addObserver(
+                forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: store, queue: .main
+            ) { _ in
+                MainActor.assumeIsolated(handler)
+            })
+        // Fetches whatever changed while the app wasn't running.
+        store.synchronize()
     }
 
     public func int(forKey key: StorageKeys) -> Int {
@@ -155,32 +182,34 @@ final public class CloudPreferences {
     private var _expiryAfter: Int = 30
     private var _compassCheckStepToggles: [String: Bool] = [:]
 
+    private static let minimumExpiryAfter = 9
+    private static let defaultExpiryAfter = 30
+
     public init(store: KeyValueStorage, timeProvider: TimeProvider = RealTimeProvider(), onChange: OnChange? = nil) {
         self.store = store
         self.timeProvider = timeProvider
         self.onChange = onChange
 
-        // Initialize stored properties from store
         self._daysOfCompassCheck = store.int(forKey: StorageKeys.daysOfCompassCheck)
-        if let dateAsString = store.string(forKey: StorageKeys.lastCompassCheckString),
-            let date = cloudDateFormatter.date(from: dateAsString)
-        {
-            self._lastCompassCheck = date
-        } else {
-            self._lastCompassCheck = timeProvider.now
-        }
+        self._lastCompassCheck = Self.storedLastCompassCheck(in: store) ?? timeProvider.now
+        self._expiryAfter = Self.storedExpiryAfter(in: store)
 
-        // Initialize expiryAfter with proper default handling
-        let storedExpiry = store.int(forKey: StorageKeys.expiryAfter)
-        if storedExpiry < 9 {
-            self._expiryAfter = 30
-            store.set(30, forKey: StorageKeys.expiryAfter)
-        } else {
-            self._expiryAfter = storedExpiry
+        store.observeExternalChanges { [weak self] in
+            self?.refreshFromStore()
         }
+    }
 
-        // Initialize compass check step toggles
-        self._compassCheckStepToggles = [:]
+    /// Nil when there never was a Compass Check. A date that can't be read counts as long ago,
+    /// because treating it as today would silently stop all reminders.
+    private static func storedLastCompassCheck(in store: KeyValueStorage) -> Date? {
+        guard store.string(forKey: StorageKeys.lastCompassCheckString) != nil else { return nil }
+        return store.date(forKey: StorageKeys.lastCompassCheckString) ?? .distantPast
+    }
+
+    /// Falls back to the default for missing values: an expiry of 0 days would send every task to the graveyard.
+    private static func storedExpiryAfter(in store: KeyValueStorage) -> Int {
+        let stored = store.int(forKey: StorageKeys.expiryAfter)
+        return stored < minimumExpiryAfter ? defaultExpiryAfter : stored
     }
 
     public convenience init(testData: Bool, timeProvider: TimeProvider, onChange: OnChange? = nil) {
@@ -191,13 +220,6 @@ final public class CloudPreferences {
                 store: CloudKeyValueStore(store: NSUbiquitousKeyValueStore.default), timeProvider: timeProvider,
                 onChange: onChange)
 
-            NotificationCenter.default.addObserver(
-                self,
-                selector: #selector(handleICloudChange(_:)),
-                name: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
-                object: NSUbiquitousKeyValueStore.default
-            )
-
             if store.string(forKey: StorageKeys.lastCompassCheckString) == nil {
                 store.set(18, forKey: StorageKeys.compassCheckTimeHour)
                 store.set(0, forKey: StorageKeys.compassCheckTimeMinute)
@@ -205,23 +227,12 @@ final public class CloudPreferences {
         }
     }
 
-    deinit {
-        NotificationCenter.default.removeObserver(self)
-    }
-
-    @objc private func handleICloudChange(_ note: Notification) {
-        ubiquitousKeyValueStoreDidChange(notification: note)
-    }
-
-    func ubiquitousKeyValueStoreDidChange(notification: Notification) {
-        // Refresh stored properties when external changes occur
+    private func refreshFromStore() {
         _daysOfCompassCheck = store.int(forKey: StorageKeys.daysOfCompassCheck)
-        if let dateAsString = store.string(forKey: StorageKeys.lastCompassCheckString),
-            let date = cloudDateFormatter.date(from: dateAsString)
-        {
+        if let date = Self.storedLastCompassCheck(in: store) {
             _lastCompassCheck = date
         }
-        _expiryAfter = store.int(forKey: StorageKeys.expiryAfter)
+        _expiryAfter = Self.storedExpiryAfter(in: store)
         // Clear the cache so values are reloaded on next access
         _compassCheckStepToggles = [:]
         onChange?()
@@ -249,6 +260,20 @@ extension CloudPreferences {
             result = timeProvider.addADay(result)
         }
         return result
+    }
+
+    public var firstCompassCheckTimeOfNextPeriod: Date {
+        let periodEnd = timeProvider.getCompassCheckInterval().end
+        // nextDate only looks at later dates, but a check at the very start of the period counts.
+        return timeProvider.calendar.nextDate(
+            after: periodEnd.addingTimeInterval(-1), matching: compassCheckTimeOfDay, matchingPolicy: .nextTime)
+            ?? periodEnd
+    }
+
+    private var compassCheckTimeOfDay: DateComponents {
+        DateComponents(
+            hour: store.int(forKey: StorageKeys.compassCheckTimeHour),
+            minute: store.int(forKey: StorageKeys.compassCheckTimeMinute), second: 0)
     }
 
     public var didCompassCheckToday: Bool {
@@ -328,7 +353,7 @@ extension CloudPreferences {
         }
         set {
             _lastCompassCheck = newValue
-            store.set(cloudDateFormatter.string(from: newValue), forKey: StorageKeys.lastCompassCheckString)
+            store.set(newValue, forKey: StorageKeys.lastCompassCheckString)
         }
     }
 
@@ -449,20 +474,23 @@ extension CloudPreferences {
     /// The start of the compass check period when CC began
     public var currentCompassCheckPeriodStart: Date? {
         get {
-            guard let dateString = store.string(forKey: StorageKeys.currentCompassCheckPeriodStart),
-                let date = cloudDateFormatter.date(from: dateString)
-            else {
-                return nil
-            }
-            return date
+            return store.date(forKey: StorageKeys.currentCompassCheckPeriodStart)
         }
         set {
             if let date = newValue {
-                store.set(cloudDateFormatter.string(from: date), forKey: StorageKeys.currentCompassCheckPeriodStart)
+                store.set(date, forKey: StorageKeys.currentCompassCheckPeriodStart)
             } else {
-                store.set(nil, forKey: StorageKeys.currentCompassCheckPeriodStart)
+                store.set(nil as String?, forKey: StorageKeys.currentCompassCheckPeriodStart)
             }
         }
+    }
+
+    /// The saved step, unless it was left over from an earlier compass check period.
+    public var compassCheckStepIdInCurrentPeriod: String? {
+        guard let periodStart = currentCompassCheckPeriodStart,
+            timeProvider.getCompassCheckInterval().contains(periodStart)
+        else { return nil }
+        return currentCompassCheckStepId
     }
 
     /// Clear the compass check progress (when finished or cancelled)
@@ -506,9 +534,19 @@ extension CloudPreferences {
 public class TestPreferences: KeyValueStorage {
 
     var values: [String: String]
+    private var externalChangeHandlers: [@MainActor @Sendable () -> Void] = []
 
     public init(values: [String: String] = [:]) {
         self.values = values
+    }
+
+    public func observeExternalChanges(_ handler: @escaping @MainActor @Sendable () -> Void) {
+        externalChangeHandlers.append(handler)
+    }
+
+    @MainActor
+    func simulateExternalChange() {
+        externalChangeHandlers.forEach { $0() }
     }
 
     public func int(forKey key: StorageKeys) -> Int {

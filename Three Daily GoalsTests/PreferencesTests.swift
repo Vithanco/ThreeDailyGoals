@@ -10,6 +10,7 @@ import Testing
 
 @testable import Three_Daily_Goals
 @testable import tdgCoreMain
+@testable import tdgCoreWidget
 
 @Suite
 struct PreferencesTests {
@@ -69,4 +70,81 @@ struct PreferencesTests {
         #expect(timeProvider.isToday(newDate) || timeProvider.isDateInTomorrow(newDate))
     }
 
+}
+
+@Suite
+@MainActor
+struct CloudPreferencesSyncTests {
+
+    private let store = TestPreferences()
+    private let time = MockTimeProvider(fixedNow: Date(timeIntervalSince1970: 1_797_700_000))
+
+    private func makePreferences() -> CloudPreferences {
+        CloudPreferences(store: store, timeProvider: time)
+    }
+
+    @Test
+    func externalChangeNotifiesAndRefreshes() {
+        let preferences = makePreferences()
+        var notified = false
+        preferences.onChange = { notified = true }
+        store.set(7, forKey: .longestStreak)
+        store.set(60, forKey: .expiryAfter)
+
+        store.simulateExternalChange()
+
+        #expect(notified)
+        #expect(preferences.expiryAfter == 60)
+    }
+
+    @Test
+    func missingExpiryKeepsTheDefaultAfterAnExternalChange() {
+        let preferences = makePreferences()
+        store.set(nil as String?, forKey: .expiryAfter)
+
+        store.simulateExternalChange()
+
+        #expect(preferences.expiryAfter == 30)
+    }
+
+    @Test
+    func datesAreStoredIndependentlyOfTheDeviceLocale() {
+        makePreferences().lastCompassCheck = time.now
+
+        #expect(store.string(forKey: .lastCompassCheckString) == "2026-12-19T17:06:40Z")
+        #expect(makePreferences().lastCompassCheck == time.now)
+    }
+
+    @Test(arguments: ["en_US", "en_GB", "de_DE"])
+    func datesWrittenByOlderVersionsAreStillRead(localeIdentifier: String) throws {
+        let legacy = DateFormatter()
+        legacy.locale = Locale(identifier: localeIdentifier)
+        legacy.dateStyle = .medium
+        legacy.timeStyle = .short
+        store.set(legacy.string(from: time.now), forKey: .lastCompassCheckString)
+
+        let read = makePreferences().lastCompassCheck
+
+        #expect(abs(read.timeIntervalSince(time.now)) < 60)
+    }
+
+    @Test
+    func unreadableDateDoesNotCountAsDoneToday() {
+        store.set("not a date", forKey: .lastCompassCheckString)
+
+        #expect(!makePreferences().didCompassCheckToday)
+    }
+
+    @Test
+    func nextReminderFallsIntoTheNextPeriodOnceDone() {
+        let preferences = makePreferences()
+        preferences.compassCheckTime = time.todayAt(hour: 18, min: 0)
+        preferences.lastCompassCheck = time.now
+
+        let next = preferences.firstCompassCheckTimeOfNextPeriod
+
+        #expect(next >= time.getCompassCheckInterval().end)
+        #expect(time.hour(of: next) == 18)
+        #expect(next.timeIntervalSince(time.getCompassCheckInterval().end) < Seconds.fullDay)
+    }
 }
