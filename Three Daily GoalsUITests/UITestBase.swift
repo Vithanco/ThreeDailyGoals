@@ -25,6 +25,11 @@ class UITestBase: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
+        #if os(iOS)
+            // The launch tests run in every orientation and appearance and leave the simulator in the last one
+            XCUIDevice.shared.orientation = .portrait
+            XCUIDevice.shared.appearance = .light
+        #endif
     }
 
     // MARK: - Element Finders
