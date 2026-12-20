@@ -159,30 +159,25 @@ struct TestNotificationLogic {
     // MARK: - System Push Notification Tests (User-set time)
 
     @Test
-    func testSystemNotification_CCPending_ShouldSchedule() async throws {
+    func testSystemNotification_CCPending_ShouldSchedule() {
         let currentTime = createTime(hour: 14, minute: 0)
         let compassCheckTime = createTime(hour: 18, minute: 0)
-        let (preferences, timeProvider, pushNotificationManager) = createTestScenario(
+        let (preferences, _, pushNotificationManager) = createTestScenario(
             currentTime: currentTime,
             streakDays: 3,
             didCompassCheckToday: false,
             compassCheckTime: compassCheckTime
         )
 
-        let appComponents = setupApp(isTesting: true, timeProvider: timeProvider)
-        let compassCheckManager = appComponents.compassCheckManager
-
-        await pushNotificationManager.scheduleSystemPushNotification(
-            model: compassCheckManager
-        )
-
         #expect(!preferences.didCompassCheckToday, "CC should be pending")
-        #expect(preferences.compassCheckTimeComponents.hour == 18, "Compass check time should be 6 PM")
-        #expect(preferences.compassCheckTimeComponents.minute == 0, "Compass check minute should be 0")
+        let trigger = pushNotificationManager.compassCheckTrigger
+        #expect(trigger.repeats)
+        #expect(trigger.dateComponents.hour == 18, "Compass check time should be 6 PM")
+        #expect(trigger.dateComponents.minute == 0, "Compass check minute should be 0")
     }
 
     @Test
-    func testSystemNotification_CCDoneToday_SkipsToNextPeriod() async throws {
+    func testSystemNotification_CCDoneToday_SkipsToNextPeriod() {
         let currentTime = createTime(hour: 14, minute: 0)
         let compassCheckTime = createTime(hour: 18, minute: 0)
         let (preferences, timeProvider, pushNotificationManager) = createTestScenario(
@@ -190,13 +185,6 @@ struct TestNotificationLogic {
             streakDays: 3,
             didCompassCheckToday: true,
             compassCheckTime: compassCheckTime
-        )
-
-        let appComponents = setupApp(isTesting: true, timeProvider: timeProvider)
-        let compassCheckManager = appComponents.compassCheckManager
-
-        await pushNotificationManager.scheduleSystemPushNotification(
-            model: compassCheckManager
         )
 
         #expect(preferences.didCompassCheckToday, "CC should be done today")

@@ -12,7 +12,7 @@ import UniformTypeIdentifiers
 import tdgCoreTest
 
 @testable import Three_Daily_Goals
-@testable import macosShare
+@testable import tdgCoreShare
 
 @Suite
 @MainActor
