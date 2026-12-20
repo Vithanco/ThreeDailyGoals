@@ -73,7 +73,7 @@ struct MainView: View {
             }
         #endif
         .sheet(isPresented: $uiState.showSettingsDialog) {
-            PreferencesView()
+            PreferencesSheet()
         }
         .sheet(isPresented: $uiState.showSelectDuringImportDialog) {
             SelectVersions(choices: uiState.selectDuringImport)
