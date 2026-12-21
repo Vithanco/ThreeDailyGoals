@@ -167,7 +167,8 @@ final public class CloudPreferences {
 
     // Cached because @Observable can't see changes inside the store
     private var _daysOfCompassCheck: Int = 0
-    private var _lastCompassCheck: Date = Date()
+    private var _lastCompassCheck: Date?
+    private let launchTime: Date
     private var _expiryAfter: Int = 30
     private var _compassCheckStepToggles: [String: Bool] = [:]
 
@@ -179,7 +180,8 @@ final public class CloudPreferences {
         self.timeProvider = timeProvider
 
         self._daysOfCompassCheck = store.int(forKey: StorageKeys.daysOfCompassCheck)
-        self._lastCompassCheck = Self.storedLastCompassCheck(in: store) ?? timeProvider.now
+        self._lastCompassCheck = Self.storedLastCompassCheck(in: store)
+        self.launchTime = timeProvider.now
         self._expiryAfter = Self.storedExpiryAfter(in: store)
 
         store.observeExternalChanges { [weak self] in
@@ -214,7 +216,38 @@ final public class CloudPreferences {
         }
     }
 
+    /// A device that hasn't received the streak from iCloud yet starts again at 1. Whichever of the two values
+    /// then replaces the other, this keeps the streak going and the latest check recorded.
+    private func mergeStreakIntoStore() {
+        guard let localDate = _lastCompassCheck, let syncedDate = Self.storedLastCompassCheck(in: store) else { return }
+        let local = (date: localDate, streak: _daysOfCompassCheck)
+        let synced = (date: syncedDate, streak: store.int(forKey: StorageKeys.daysOfCompassCheck))
+        let localIsLater = localDate > syncedDate
+        let (earlier, later) = localIsLater ? (synced, local) : (local, synced)
+
+        let periodsApart = timeProvider.calendar.dateComponents(
+            [.day], from: timeProvider.getCompassCheckInterval(forDate: earlier.date).start,
+            to: timeProvider.getCompassCheckInterval(forDate: later.date).start
+        ).day
+        let streak =
+            switch periodsApart {
+            case 0: max(earlier.streak, later.streak)
+            case 1: max(earlier.streak + 1, later.streak)
+            default: later.streak
+            }
+
+        // Writing only what iCloud lacks keeps two devices from answering each other forever
+        let isLocalCheckMissing = localIsLater && periodsApart != 0
+        guard isLocalCheckMissing || streak > synced.streak else { return }
+        store.set(streak, forKey: StorageKeys.daysOfCompassCheck)
+        store.set(later.date, forKey: StorageKeys.lastCompassCheckString)
+        if streak > longestStreak {
+            longestStreak = streak
+        }
+    }
+
     private func refreshFromStore() {
+        mergeStreakIntoStore()
         _daysOfCompassCheck = store.int(forKey: StorageKeys.daysOfCompassCheck)
         if let date = Self.storedLastCompassCheck(in: store) {
             _lastCompassCheck = date
@@ -260,21 +293,23 @@ extension CloudPreferences {
 
     /// Until the first Compass Check, `lastCompassCheck` is the launch time.
     public var hasDoneCompassCheck: Bool {
-        return store.string(forKey: StorageKeys.lastCompassCheckString) != nil
+        return _lastCompassCheck != nil
     }
 
     public var didCompassCheckToday: Bool {
-        return timeProvider.getCompassCheckInterval().contains(lastCompassCheck)
+        guard let _lastCompassCheck else { return false }
+        return timeProvider.getCompassCheckInterval().contains(_lastCompassCheck)
     }
 
     private var didCompassCheckLastInterval: Bool {
+        guard let _lastCompassCheck else { return false }
         let currentInterval = timeProvider.getCompassCheckInterval()
 
         let previousIntervalStart =
             timeProvider.calendar.date(byAdding: .day, value: -1, to: currentInterval.start) ?? currentInterval.start
         let previousInterval = DateInterval(start: previousIntervalStart, end: currentInterval.start)
 
-        return previousInterval.contains(lastCompassCheck)
+        return previousInterval.contains(_lastCompassCheck)
     }
 
     public var isStreakActive: Bool {
@@ -333,7 +368,7 @@ extension CloudPreferences {
 
     public var lastCompassCheck: Date {
         get {
-            return _lastCompassCheck
+            return _lastCompassCheck ?? launchTime
         }
         set {
             _lastCompassCheck = newValue
@@ -558,6 +593,7 @@ public func dummyPreferences() -> CloudPreferences {
     let store = TestPreferences()
     let result = CloudPreferences(store: store, timeProvider: RealTimeProvider())
     result.daysOfCompassCheck = 42
+    result.lastCompassCheck = RealTimeProvider().now
     store.set(18, forKey: StorageKeys.compassCheckTimeHour)
     store.set(00, forKey: StorageKeys.compassCheckTimeMinute)
     return result

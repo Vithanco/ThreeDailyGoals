@@ -13,6 +13,7 @@ public struct CompassCheckPreferencesView: View {
     @Environment(TimeProviderWrapper.self) private var timeProviderWrapper
 
     var lastCompassCheck: String {
+        guard preferences.hasDoneCompassCheck else { return "Never" }
         let dateFormatter = DateFormatter()
         dateFormatter.dateStyle = .medium
         dateFormatter.timeStyle = .short

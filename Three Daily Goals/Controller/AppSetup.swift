@@ -101,7 +101,7 @@ public func setupApp(
         store.set(18, forKey: StorageKeys.compassCheckTimeHour)
         store.set(0, forKey: StorageKeys.compassCheckTimeMinute)
         finalPreferences = CloudPreferences(store: store, timeProvider: finalTimeProvider)
-        finalPreferences.daysOfCompassCheck = 42
+        finalPreferences.lastCompassCheck = finalTimeProvider.now
     } else {
         let cloudStore = CloudKeyValueStore(store: NSUbiquitousKeyValueStore.default)
         #if os(macOS)

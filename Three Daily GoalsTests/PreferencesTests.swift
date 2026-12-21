@@ -137,6 +137,92 @@ struct CloudPreferencesSyncTests {
     }
 
     @Test
+    func noCompassCheckYetIsPendingWithoutAStreak() {
+        let preferences = makePreferences()
+
+        #expect(!preferences.didCompassCheckToday)
+        #expect(!preferences.isStreakActive)
+        #expect(preferences.daysOfCompassCheck == 0)
+    }
+
+    // MARK: - Streaks from two devices
+
+    private func daysAgo(_ days: Int) -> Date {
+        time.getDate(hoursPrior: 24 * days)
+    }
+
+    private func receive(streak: Int, longest: Int, lastCheck: Date) {
+        store.set(streak, forKey: .daysOfCompassCheck)
+        store.set(longest, forKey: .longestStreak)
+        store.set(lastCheck, forKey: .lastCompassCheckString)
+        store.simulateExternalChange()
+    }
+
+    private func preferences(streak: Int, lastCheck: Date) -> CloudPreferences {
+        let preferences = makePreferences()
+        preferences.daysOfCompassCheck = streak
+        preferences.longestStreak = streak
+        preferences.lastCompassCheck = lastCheck
+        return preferences
+    }
+
+    @Test
+    func checkOnANewDeviceContinuesTheStreakThatArrivesLater() {
+        let newDevice = preferences(streak: 1, lastCheck: time.now)
+
+        receive(streak: 10, longest: 10, lastCheck: daysAgo(1))
+
+        #expect(newDevice.didCompassCheckToday)
+        #expect(newDevice.daysOfCompassCheck == 11)
+        #expect(newDevice.longestStreak == 11)
+        #expect(makePreferences().daysOfCompassCheck == 11)
+        #expect(makePreferences().lastCompassCheck == time.now)
+    }
+
+    @Test
+    func streakOfOneFromANewDeviceDoesNotReplaceTheRealOne() {
+        let oldDevice = preferences(streak: 10, lastCheck: daysAgo(1))
+
+        receive(streak: 1, longest: 1, lastCheck: time.now)
+
+        #expect(oldDevice.didCompassCheckToday)
+        #expect(oldDevice.daysOfCompassCheck == 11)
+        #expect(oldDevice.longestStreak == 11)
+        #expect(makePreferences().daysOfCompassCheck == 11)
+    }
+
+    @Test
+    func checksOnBothDevicesInOnePeriodCountOnce() {
+        let newDevice = preferences(streak: 1, lastCheck: time.now)
+
+        receive(streak: 11, longest: 11, lastCheck: time.now.addingTimeInterval(-60))
+        store.simulateExternalChange()
+
+        #expect(newDevice.daysOfCompassCheck == 11)
+    }
+
+    @Test
+    func brokenStreakIsNotRevivedByACheckOnANewDevice() {
+        let newDevice = preferences(streak: 1, lastCheck: time.now)
+
+        receive(streak: 10, longest: 12, lastCheck: daysAgo(3))
+
+        #expect(newDevice.didCompassCheckToday)
+        #expect(newDevice.daysOfCompassCheck == 1)
+        #expect(newDevice.longestStreak == 12)
+    }
+
+    @Test
+    func checkFinishedOnAnotherDeviceIsTakenOverAsIs() {
+        let device = preferences(streak: 10, lastCheck: daysAgo(1))
+
+        receive(streak: 11, longest: 15, lastCheck: time.now)
+
+        #expect(device.daysOfCompassCheck == 11)
+        #expect(device.longestStreak == 15)
+    }
+
+    @Test
     func nextReminderFallsIntoTheNextPeriodOnceDone() {
         let preferences = makePreferences()
         preferences.compassCheckTime = time.todayAt(hour: 18, min: 0)

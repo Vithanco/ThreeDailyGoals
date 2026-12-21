@@ -270,20 +270,13 @@ public final class CompassCheckManager {
 
         timer.cancelTimer()
 
-        let didCCAlreadyHappenInCurrentInterval = preferences.didCompassCheckToday
-
-        if didFinishCompassCheck {
-            if !didCCAlreadyHappenInCurrentInterval {
-                let secondsOfLastCCBeforeCurrentInterval: TimeInterval = timeProvider.getCompassCheckInterval().start
-                    .timeIntervalSince(preferences.lastCompassCheck)
-                if !(0...Seconds.fullDay).contains(secondsOfLastCCBeforeCurrentInterval) {
-                    preferences.daysOfCompassCheck = 0
-                }
-                preferences.daysOfCompassCheck = preferences.daysOfCompassCheck + 1
-                if preferences.daysOfCompassCheck > preferences.longestStreak {
-                    preferences.longestStreak = preferences.daysOfCompassCheck
-                }
-                preferences.lastCompassCheck = timeProvider.now
+        if didFinishCompassCheck && !preferences.didCompassCheckToday {
+            // A broken or never started streak reads as 0, also after it was set, until the new date is saved
+            let streak = preferences.daysOfCompassCheck + 1
+            preferences.daysOfCompassCheck = streak
+            preferences.lastCompassCheck = timeProvider.now
+            if streak > preferences.longestStreak {
+                preferences.longestStreak = streak
             }
         }
 

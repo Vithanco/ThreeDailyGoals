@@ -23,6 +23,56 @@ struct TestCompassCheckPersistence {
         return MockTimeProvider(fixedNow: fixedNow)
     }
 
+    // MARK: - First Compass Check
+
+    @Test
+    func firstCompassCheckOnAFreshInstallIsRecordedOnce() {
+        let store = TestPreferences()
+        let timeProvider = createMockTimeProvider(fixedNow: Date(timeIntervalSince1970: 1_797_700_000))
+        let app = setupApp(
+            isTesting: true, timeProvider: timeProvider,
+            preferences: CloudPreferences(store: store, timeProvider: timeProvider))
+        // setupApp gives every test app a streak
+        app.preferences.daysOfCompassCheck = 0
+
+        app.compassCheckManager.endCompassCheck(didFinishCompassCheck: true)
+        app.compassCheckManager.endCompassCheck(didFinishCompassCheck: true)
+
+        let afterRelaunch = CloudPreferences(store: store, timeProvider: timeProvider)
+        #expect(afterRelaunch.hasDoneCompassCheck)
+        #expect(afterRelaunch.lastCompassCheck == timeProvider.now)
+        #expect(afterRelaunch.daysOfCompassCheck == 1)
+        #expect(afterRelaunch.longestStreak == 1)
+    }
+
+    @Test
+    func cancelledFirstCompassCheckIsNotRecorded() {
+        let timeProvider = createMockTimeProvider(fixedNow: Date(timeIntervalSince1970: 1_797_700_000))
+        let app = setupApp(
+            isTesting: true, timeProvider: timeProvider,
+            preferences: CloudPreferences(store: TestPreferences(), timeProvider: timeProvider))
+
+        app.compassCheckManager.endCompassCheck(didFinishCompassCheck: false)
+
+        #expect(!app.preferences.hasDoneCompassCheck)
+        #expect(!app.preferences.didCompassCheckToday)
+    }
+
+    /// Launched after the daily time, the first check would otherwise open by itself a minute later.
+    @Test
+    func firstCompassCheckDoesNotOpenByItselfOnTheFirstDay() throws {
+        let evening = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 19)))
+        let timeProvider = createMockTimeProvider(fixedNow: evening)
+        let app = setupApp(
+            isTesting: true, timeProvider: timeProvider,
+            preferences: CloudPreferences(store: TestPreferences(), timeProvider: timeProvider))
+        app.preferences.compassCheckTime = timeProvider.todayAt(hour: 18, min: 0)
+
+        #expect(
+            app.compassCheckManager.nextRegularCompassCheckTime
+                == timeProvider.addADay(timeProvider.todayAt(hour: 18, min: 0)))
+    }
+
     // MARK: - State Persistence Tests
 
     @Test

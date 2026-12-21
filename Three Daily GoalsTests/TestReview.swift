@@ -111,11 +111,11 @@ struct TestReview {
         debugPrint("got preferences")
         let compassCheckManager = appComponents.compassCheckManager
 
-        debugPrint("daysOfCompassCheck: \(pref.daysOfCompassCheck)")
-        #expect(pref.daysOfCompassCheck == 42)
         debugPrint("Setting lastCompassCheck")
         pref.lastCompassCheck = Date.now.addingTimeInterval(-24 * 60 * 60)  // 1 day ago
         debugPrint("lastCompassCheck set to: \(pref.lastCompassCheck)")
+        debugPrint("daysOfCompassCheck: \(pref.daysOfCompassCheck)")
+        #expect(pref.daysOfCompassCheck == 42)
 
         debugPrint("Starting compass check")
         compassCheckManager.startCompassCheckNow()
