@@ -180,13 +180,10 @@ extension CloudPreferences: WidgetUpdater {
     /// Runs on every save, so it leaves unchanged values alone rather than send them to iCloud again
     public func updatePriorities(prioTasks: [TaskItem]) {
         for nr in 1...max(5, prioTasks.count) {
-            let task = prioTasks.indices.contains(nr - 1) ? prioTasks[nr - 1] : nil
-            if getPriority(nr: nr) != task?.title ?? "" {
-                setPriority(nr: nr, value: task?.title ?? "")
-            }
-            if getPriorityUUID(nr: nr) != task?.id ?? "" {
-                setPriorityUUID(nr: nr, value: task?.id ?? "")
-            }
+            let task = nr <= prioTasks.count ? prioTasks[nr - 1] : nil
+            let title = task?.title ?? "", uuid = task?.id ?? ""
+            if getPriority(nr: nr) != title { setPriority(nr: nr, value: title) }
+            if getPriorityUUID(nr: nr) != uuid { setPriorityUUID(nr: nr, value: uuid) }
         }
         reloadWidgets()
     }

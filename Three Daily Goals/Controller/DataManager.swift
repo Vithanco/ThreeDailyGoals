@@ -133,7 +133,6 @@ public final class DataManager {
         save()
     }
 
-    /// Passes the current priorities on to the widgets and redraws them
     func publishPriorities() {
         widgetUpdater?.updatePriorities(prioTasks: list(which: .priority))
     }

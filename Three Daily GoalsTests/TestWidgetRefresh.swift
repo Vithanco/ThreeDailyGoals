@@ -22,28 +22,21 @@ struct TestWidgetRefresh {
         }
     }
 
-    private final class CountingStore: KeyValueStorage {
-        private let values = TestPreferences()
+    private final class CountingStore: TestPreferences {
         var writes = 0
 
-        func int(forKey key: StorageKeys) -> Int { values.int(forKey: key) }
-        func set(_ value: Int, forKey key: StorageKeys) {
+        override func set(_ value: Int, forKey key: StorageKeys) {
             writes += 1
-            values.set(value, forKey: key)
+            super.set(value, forKey: key)
         }
-        func string(forKey key: StorageKeys) -> String? { values.string(forKey: key) }
-        func set(_ aString: String?, forKey key: StorageKeys) {
+        override func set(_ aString: String?, forKey key: StorageKeys) {
             writes += 1
-            values.set(aString, forKey: key)
+            super.set(aString, forKey: key)
         }
-        func bool(forKey key: StorageKeys, default defaultValue: Bool) -> Bool {
-            values.bool(forKey: key, default: defaultValue)
-        }
-        func set(_ value: Bool, forKey key: StorageKeys) {
+        override func set(_ value: Bool, forKey key: StorageKeys) {
             writes += 1
-            values.set(value, forKey: key)
+            super.set(value, forKey: key)
         }
-        func observeExternalChanges(_ handler: @escaping @MainActor @Sendable () -> Void) {}
     }
 
     private func appWithRecordingUpdater() -> (AppComponents, RecordingWidgetUpdater) {
@@ -53,7 +46,6 @@ struct TestWidgetRefresh {
         return (app, updater)
     }
 
-    /// The Compass Check and drag and drop move tasks without asking for the widgets to be updated
     @Test func anySavedMoveIntoPrioritiesIsPublished() throws {
         let (app, updater) = appWithRecordingUpdater()
         let task = app.dataManager.createTask(title: "Picked in the Compass Check")
@@ -98,7 +90,6 @@ struct TestWidgetRefresh {
         #expect(updater.publishedPriorities.isEmpty)
     }
 
-    /// Publishing now happens on every save; unchanged values must not be sent to iCloud again
     @Test func unchangedPrioritiesAreNotWrittenAgain() {
         let store = CountingStore()
         let preferences = CloudPreferences(store: store)
