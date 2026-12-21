@@ -38,6 +38,8 @@ public final class UIStateManager: ItemSelector, DataIssueReporter {
     /// Half-typed tags by task, kept here so they survive the task editor being rebuilt
     private(set) var tagDrafts: [UUID: String] = [:]
 
+    var searchResults: [TaskItem] = []
+
     /// Path of the one-column layout; the column layout uses `whichList` and `selectedItem` instead
     var compactPath: [CompactDestination] = [] {
         didSet {
@@ -206,6 +208,22 @@ public final class UIStateManager: ItemSelector, DataIssueReporter {
             searchText = ""
             compactPath = [.task(newItem)]
         #endif
+    }
+
+    public func dropTasks(notIn existing: Set<UUID>) {
+        func isDeleted(_ item: TaskItem) -> Bool { !existing.contains(item.uuid) }
+
+        if let item = selectedItem, isDeleted(item) {
+            selectedItem = nil
+        }
+        let path = compactPath.filter { if case .task(let item) = $0 { !isDeleted(item) } else { true } }
+        if path != compactPath {
+            compactPath = path
+        }
+        let results = searchResults.filter { !isDeleted($0) }
+        if results.count != searchResults.count {
+            searchResults = results
+        }
     }
 
     // MARK: - Layout Switching

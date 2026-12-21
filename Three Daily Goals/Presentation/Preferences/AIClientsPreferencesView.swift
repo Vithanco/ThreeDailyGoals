@@ -15,7 +15,7 @@
                         .frame(maxWidth: .infinity)
 
                     Text(
-                        "Connect an AI client such as Claude to your tasks. It can then find, create and edit them for you."
+                        "Connect an AI client such as Claude to your tasks. It can then find, create, edit and delete them for you."
                     )
 
                     if let setup {

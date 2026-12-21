@@ -146,6 +146,6 @@ struct TaskToolTests {
 
     @Test func toolsThatOverwriteDataSaySo() {
         let destructive = allTools.filter { $0.annotations.destructiveHint == true }.map(\.name)
-        #expect(Set(destructive) == ["update_task", "manage_tags"])
+        #expect(Set(destructive) == ["update_task", "manage_tags", "delete_task"])
     }
 }

@@ -11,6 +11,8 @@ public let allTools: [Tool] = [
     createTaskTool,
     updateTaskTool,
     manageTagsTool,
+    addCommentTool,
+    deleteTaskTool,
 ]
 
 let findTasksTool = Tool(
@@ -178,6 +180,13 @@ let updateTaskTool = Tool(
                 "minimum": .int(ToolLimits.estimatedMinutes.lowerBound),
                 "maximum": .int(ToolLimits.estimatedMinutes.upperBound),
             ]),
+            "state": .object([
+                "type": .string("string"),
+                "description": .string(
+                    "New state. 'priority' is today's focus (at most 3 tasks are recommended), 'closed' is done, 'dead' is no longer needed."
+                ),
+                "enum": stateNames(TaskItemState.allCases),
+            ]),
         ]),
         "required": .array([.string("id")]),
     ]),
@@ -210,6 +219,46 @@ let manageTagsTool = Tool(
         "required": .array([.string("id"), .string("action"), .string("tags")]),
     ]),
     annotations: .init(destructiveHint: true, idempotentHint: true, openWorldHint: false)
+)
+
+let addCommentTool = Tool(
+    name: "add_comment",
+    description:
+        "Add a comment to a task's history. This counts as activity on the task, so it expires later. Returns the updated task summary.",
+    inputSchema: .object([
+        "type": .string("object"),
+        "properties": .object([
+            "id": .object([
+                "type": .string("string"),
+                "description": .string(
+                    "The task ID — full UUID, short ID (e.g. TDG-A1B2C3D4), or bare 8-char hex (required)"),
+            ]),
+            "text": .object([
+                "type": .string("string"),
+                "description": .string("The comment (required)"),
+            ]),
+        ]),
+        "required": .array([.string("id"), .string("text")]),
+    ]),
+    annotations: .init(destructiveHint: false, idempotentHint: false, openWorldHint: false)
+)
+
+let deleteTaskTool = Tool(
+    name: "delete_task",
+    description:
+        "Permanently delete a task with its comments and attachments. This can't be undone. Only closed or dead tasks can be deleted; to keep a task that is done or no longer needed, change its state with update_task instead. Returns the summary of the deleted task.",
+    inputSchema: .object([
+        "type": .string("object"),
+        "properties": .object([
+            "id": .object([
+                "type": .string("string"),
+                "description": .string(
+                    "The task ID — full UUID, short ID (e.g. TDG-A1B2C3D4), or bare 8-char hex (required)"),
+            ])
+        ]),
+        "required": .array([.string("id")]),
+    ]),
+    annotations: .init(destructiveHint: true, idempotentHint: false, openWorldHint: false)
 )
 
 private func stateNames(_ states: [TaskItemState]) -> Value {

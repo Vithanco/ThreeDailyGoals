@@ -47,6 +47,8 @@ public struct MCPToolRouter {
         case "create_task": return try createTask(arguments)
         case "update_task": return try updateTask(arguments)
         case "manage_tags": return try manageTags(arguments)
+        case "add_comment": return try addComment(arguments)
+        case "delete_task": return try deleteTask(arguments)
         default: throw ToolError("Unknown tool '\(name)'")
         }
     }
@@ -178,9 +180,15 @@ public struct MCPToolRouter {
 
     // MARK: - Write
 
-    private func save(_ task: TaskItem, in context: ModelContext) throws {
+    private func edit(_ arguments: ToolArguments, _ change: (TaskItem) -> Void) throws -> Any {
+        let context = ModelContext(container)
+        let task = try task(arguments, in: context)
+        let wasPriority = task.isPriority
+        change(task)
         try context.save()
-        if task.isPriority { onPriorityChange() }
+        if wasPriority || task.isPriority { onPriorityChange() }
+
+        return serializer.summary(task)
     }
 
     private func createTask(_ arguments: ToolArguments) throws -> Any {
@@ -196,7 +204,8 @@ public struct MCPToolRouter {
         if let dueDate { task.setDueDate(dueDate) }
         if let tags { task.updateTags(tags, createComments: false) }
         context.insert(task)
-        try save(task, in: context)
+        try context.save()
+        if task.isPriority { onPriorityChange() }
 
         return serializer.summary(task)
     }
@@ -208,17 +217,16 @@ public struct MCPToolRouter {
         let dueDateText = try arguments.string("due_date")
         let dueDate = try dueDateText.flatMap { $0.isEmpty ? nil : try dueDateFormat.date(from: $0) }
         let estimatedMinutes = try arguments.int("estimated_minutes", in: ToolLimits.estimatedMinutes)
+        let state = try arguments.state()
 
-        let context = ModelContext(container)
-        let task = try task(arguments, in: context)
-        if let title { task.setTitle(title) }
-        if let details { task.setDetails(details) }
-        if let url { task.setUrl(url) }
-        if dueDateText != nil { task.setDueDate(dueDate) }
-        if let estimatedMinutes { task.setEstimatedMinutes(estimatedMinutes) }
-        try save(task, in: context)
-
-        return serializer.summary(task)
+        return try edit(arguments) { task in
+            if let title { task.setTitle(title) }
+            if let details { task.setDetails(details) }
+            if let url { task.setUrl(url) }
+            if dueDateText != nil { task.setDueDate(dueDate) }
+            if let estimatedMinutes { task.setEstimatedMinutes(estimatedMinutes) }
+            if let state { task.setState(state) }
+        }
     }
 
     private func manageTags(_ arguments: ToolArguments) throws -> Any {
@@ -228,16 +236,34 @@ public struct MCPToolRouter {
         }
         guard let tags = try arguments.tags() else { throw ToolError("'tags' is required") }
 
+        return try edit(arguments) { task in
+            switch action {
+            case .add: task.updateTags(task.tags + tags)
+            case .remove: task.updateTags(task.tags.filter { !tags.contains($0) })
+            case .set: task.updateTags(tags)
+            }
+        }
+    }
+
+    private func addComment(_ arguments: ToolArguments) throws -> Any {
+        let text = try arguments.required("text").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { throw ToolError("'text' must not be empty") }
+
+        return try edit(arguments) { $0.addComment(text: text) }
+    }
+
+    private func deleteTask(_ arguments: ToolArguments) throws -> Any {
         let context = ModelContext(container)
         let task = try task(arguments, in: context)
-        switch action {
-        case .add: task.updateTags(task.tags + tags)
-        case .remove: task.updateTags(task.tags.filter { !tags.contains($0) })
-        case .set: task.updateTags(tags)
+        guard task.canBeDeleted else {
+            throw ToolError(
+                "Only closed or dead tasks can be deleted. This task is '\(task.state.apiName)'.")
         }
-        try save(task, in: context)
+        let summary = serializer.summary(task)
+        context.delete(task)
+        try context.save()
 
-        return serializer.summary(task)
+        return summary
     }
 }
 

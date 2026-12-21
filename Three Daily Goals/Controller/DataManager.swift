@@ -5,6 +5,7 @@
 //  Created by Klaus Kneupner on 14/01/2025.
 //
 
+import CoreData
 import Foundation
 import SwiftData
 import SwiftUI
@@ -47,6 +48,7 @@ public final class DataManager {
         // Set up undo manager notifications
         setupUndoNotifications()
         publishPrioritiesOnEverySave()
+        dropDeletedTasksOnEveryStoreChange()
         updateUndoRedoState()
     }
 
@@ -657,6 +659,19 @@ public final class DataManager {
             [weak self, weak container] notification in
             guard let container, (notification.object as? ModelContext)?.container === container else { return }
             MainActor.assumeIsolated { self?.publishPriorities() }
+        }
+    }
+
+    /// The MCP server and iCloud delete tasks behind the app's back. Such a task still looks valid,
+    /// but reading its comments or attachments crashes if they aren't loaded yet.
+    private func dropDeletedTasksOnEveryStoreChange() {
+        NotificationCenter.default.addObserver(
+            forName: .NSPersistentStoreRemoteChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.itemSelector?.dropTasks(notIn: Set(self.allTasks.map(\.uuid)))
+            }
         }
     }
 

@@ -84,6 +84,7 @@
 		7FCC100400000000TSIDP2 /* TestShortIdPreference.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FCC100300000000TSIDP1 /* TestShortIdPreference.swift */; };
 		7FCCAUTO2E7B12340033A100 /* TestAutoCompassCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FAUTOCC00000000000AUTO2 /* TestAutoCompassCheck.swift */; };
 		7FA1D0C82F9E4B1000C3A5E1 /* TestPrioritiesFromMCPServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FA1D0C72F9E4B1000C3A5E1 /* TestPrioritiesFromMCPServer.swift */; };
+		7FA1D0E22F9E4B1000C3A5E1 /* TestExternalDeletion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FA1D0E12F9E4B1000C3A5E1 /* TestExternalDeletion.swift */; };
 		7FA1D0D62F9E4B1000C3A5E1 /* tdg-mcp-server in Embed MCP Server */ = {isa = PBXBuildFile; fileRef = 7FA76E9A2F6C885500716CA1 /* tdg-mcp-server */; platformFilters = (macos, ); settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		7FA1D0D52F9E4B1000C3A5E1 /* TestMCPClientSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FA1D0D42F9E4B1000C3A5E1 /* TestMCPClientSetup.swift */; };
 		7FA1D0D32F9E4B1000C3A5E1 /* AIClientsPreferencesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FA1D0D22F9E4B1000C3A5E1 /* AIClientsPreferencesView.swift */; };
@@ -366,6 +367,7 @@
 		7FAE86C12E8F210A00CAF597 /* TestUndoRedo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestUndoRedo.swift; sourceTree = "<group>"; };
 		7FAUTOCC00000000000AUTO2 /* TestAutoCompassCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestAutoCompassCheck.swift; sourceTree = "<group>"; };
 		7FA1D0C72F9E4B1000C3A5E1 /* TestPrioritiesFromMCPServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestPrioritiesFromMCPServer.swift; sourceTree = "<group>"; };
+		7FA1D0E12F9E4B1000C3A5E1 /* TestExternalDeletion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestExternalDeletion.swift; sourceTree = "<group>"; };
 		7FA1D0D42F9E4B1000C3A5E1 /* TestMCPClientSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestMCPClientSetup.swift; sourceTree = "<group>"; };
 		7FA1D0D22F9E4B1000C3A5E1 /* AIClientsPreferencesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIClientsPreferencesView.swift; sourceTree = "<group>"; };
 		7FA1D0D02F9E4B1000C3A5E1 /* MCPClientSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPClientSetup.swift; sourceTree = "<group>"; };
@@ -769,6 +771,7 @@
 				7FC676A62E7060B900C41568 /* TestCompassCheckSynchronization.swift */,
 				7FAUTOCC00000000000AUTO2 /* TestAutoCompassCheck.swift */,
 				7FA1D0C72F9E4B1000C3A5E1 /* TestPrioritiesFromMCPServer.swift */,
+				7FA1D0E12F9E4B1000C3A5E1 /* TestExternalDeletion.swift */,
 				7FA1D0D42F9E4B1000C3A5E1 /* TestMCPClientSetup.swift */,
 				7FC676A22E6F658E00C41568 /* TestDatabaseErrors.swift */,
 				7F19BFAC2E694A8B00238C81 /* TestTaskItemIsUnchanged.swift */,
@@ -1407,6 +1410,7 @@
 				7FC676BC2E70B76200C41568 /* TestCompassCheckFlexibility.swift in Sources */,
 				7FCCAUTO2E7B12340033A100 /* TestAutoCompassCheck.swift in Sources */,
 				7FA1D0C82F9E4B1000C3A5E1 /* TestPrioritiesFromMCPServer.swift in Sources */,
+				7FA1D0E22F9E4B1000C3A5E1 /* TestExternalDeletion.swift in Sources */,
 				7FA1D0D52F9E4B1000C3A5E1 /* TestMCPClientSetup.swift in Sources */,
 				7FCCPROG2E7B12340033A100 /* TestCompassCheckProgress.swift in Sources */,
 				7F2D43E32EF1AED200C527F3 /* TestEnergyEffortMatrixUI.swift in Sources */,

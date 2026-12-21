@@ -68,12 +68,11 @@ struct SearchResultsView: View {
     @Environment(UIStateManager.self) private var uiState
     @Environment(DataManager.self) private var dataManager
     @Environment(\.colorScheme) private var colorScheme
-    @State private var debouncedResults: [TaskItem] = []
 
     private var groupedResults: [(state: TaskItemState, tasks: [TaskItem])] {
         let order: [TaskItemState] = [.priority, .open, .pendingResponse, .closed, .dead]
         return order.compactMap { state in
-            let tasksForState = debouncedResults.filter { $0.state == state }
+            let tasksForState = uiState.searchResults.filter { $0.state == state }
             return tasksForState.isEmpty ? nil : (state: state, tasks: tasksForState)
         }
     }
@@ -149,13 +148,13 @@ struct SearchResultsView: View {
             let query = uiState.searchText
             // Show results immediately for empty queries
             guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                debouncedResults = dataManager.searchTasks(query: query)
+                uiState.searchResults = dataManager.searchTasks(query: query)
                 return
             }
             // Debounce non-empty queries by 300ms
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
-            debouncedResults = dataManager.searchTasks(query: query)
+            uiState.searchResults = dataManager.searchTasks(query: query)
         }
     }
 }
