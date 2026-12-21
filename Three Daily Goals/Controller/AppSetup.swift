@@ -132,10 +132,14 @@ public func setupApp(
 
     // MARK: - Step 8: Set up Cross-Component Dependencies
     uiState.newItemProducer = dataManager
-    dataManager.priorityUpdater = finalPreferences
+    dataManager.widgetUpdater = finalPreferences
     dataManager.itemSelector = uiState
     dataManager.dataIssueReporter = uiState
-    finalPreferences.onExternalChange = compassCheckManager.onPreferencesChange
+    finalPreferences.onExternalChange = {
+        compassCheckManager.onPreferencesChange()
+        // Not published: this device may not have the tasks yet that go with the other device's priorities
+        dataManager.widgetUpdater?.reloadWidgets()
+    }
 
     // MARK: - Step 9: Initialize Data and Setup
     dataManager.loadData()
@@ -172,20 +176,22 @@ public func setupApp(
     )
 }
 
-extension CloudPreferences: PriorityUpdater {
+extension CloudPreferences: WidgetUpdater {
+    /// Runs on every save, so it leaves unchanged values alone rather than send them to iCloud again
     public func updatePriorities(prioTasks: [TaskItem]) {
-        let prios = prioTasks.count
-        for i in 0..<prios {
-            setPriority(nr: i + 1, value: prioTasks[i].title)
-            setPriorityUUID(nr: i + 1, value: prioTasks[i].id)
-        }
-        if prios < 5 {
-            for i in prios...4 {
-                setPriority(nr: i + 1, value: "")
-                setPriorityUUID(nr: i + 1, value: "")
+        for nr in 1...max(5, prioTasks.count) {
+            let task = prioTasks.indices.contains(nr - 1) ? prioTasks[nr - 1] : nil
+            if getPriority(nr: nr) != task?.title ?? "" {
+                setPriority(nr: nr, value: task?.title ?? "")
+            }
+            if getPriorityUUID(nr: nr) != task?.id ?? "" {
+                setPriorityUUID(nr: nr, value: task?.id ?? "")
             }
         }
+        reloadWidgets()
+    }
 
+    public func reloadWidgets() {
         WidgetCenter.shared.reloadAllTimelines()
     }
 }

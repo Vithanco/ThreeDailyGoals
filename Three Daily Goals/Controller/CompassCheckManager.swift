@@ -289,6 +289,8 @@ public final class CompassCheckManager {
 
         dataManager.updateUndoRedoStatus()
         setupCompassCheckNotification()
+        // The streak and the Compass Check status changed
+        dataManager.widgetUpdater?.reloadWidgets()
 
     }
 

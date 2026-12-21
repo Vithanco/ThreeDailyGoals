@@ -44,7 +44,7 @@ struct TestModelLists {
         }
 
         func move(from: TaskItemState, to: TaskItemState) {
-            model.dataManager.moveWithPriorityTracking(task: item, to: to)
+            model.dataManager.move(task: item, to: to)
             #expect(item.state == to)
             #expect(model.dataManager.list(which: to).contains(item))
             #expect(!model.dataManager.list(which: from).contains(item))

@@ -55,7 +55,7 @@ struct LeftSideView: View {
                     .dropDestination(for: String.self) { items, location in
                         Task { @MainActor in
                             for item in items.compactMap({ dataManager.findTask(withUuidString: $0) }) {
-                                dataManager.moveWithPriorityTracking(task: item, to: .open)
+                                dataManager.move(task: item, to: .open)
                             }
                         }
                         return true
@@ -77,7 +77,7 @@ struct LeftSideView: View {
                     withAnimation {
                         for itemId in items {
                             if let item = dataManager.findTask(withUuidString: itemId) {
-                                dataManager.moveWithPriorityTracking(task: item, to: .priority)
+                                dataManager.move(task: item, to: .priority)
                             }
                         }
                     }
