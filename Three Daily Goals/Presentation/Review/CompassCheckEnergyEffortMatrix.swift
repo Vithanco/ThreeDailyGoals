@@ -250,6 +250,7 @@ struct QuadrantDropZone: View {
     let onTap: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.hasShortHeight) private var hasShortHeight
 
     var body: some View {
         Button(action: onTap) {
@@ -279,7 +280,7 @@ struct QuadrantDropZone: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 100)
+            .frame(height: hasShortHeight ? 64 : 100)
             .padding(8)
         }
         .buttonStyle(.plain)

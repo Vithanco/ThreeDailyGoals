@@ -254,6 +254,11 @@ extension CloudPreferences {
             ?? periodEnd
     }
 
+    /// Until the first Compass Check, `lastCompassCheck` is the launch time.
+    public var hasDoneCompassCheck: Bool {
+        return store.string(forKey: StorageKeys.lastCompassCheckString) != nil
+    }
+
     public var didCompassCheckToday: Bool {
         return timeProvider.getCompassCheckInterval().contains(lastCompassCheck)
     }

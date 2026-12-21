@@ -277,9 +277,7 @@ public func sharedModelContainer(inMemory: Bool, withCloud: Bool) -> Result<Mode
         modelConfiguration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: useCloudDB)
     } else {
         // For persistent storage, use App Group container so widgets and share extensions can access the data
-        let appGroupIdentifier = "group.com.vithanco.three-daily-goals"
-        if let appGroupURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupIdentifier)
-        {
+        if let appGroupURL = AppGroup.folder {
             let storeURL = appGroupURL.appendingPathComponent("default.store")
             modelConfiguration = ModelConfiguration(url: storeURL, cloudKitDatabase: useCloudDB)
         } else {

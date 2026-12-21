@@ -12,7 +12,6 @@ public struct PreferencesView: View {
     @State var time: Date = Date.now
 
     public var body: some View {
-        //        VStack{
         TabView {
             GeneralPreferencesView()
                 .tabItem {
@@ -30,6 +29,12 @@ public struct PreferencesView: View {
                 .tabItem {
                     Label("Tags", systemImage: imgTagCircleFill)
                 }
+            #if os(macOS)
+                AIClientsPreferencesView()
+                    .tabItem {
+                        Label("AI clients", systemImage: imgAIClients)
+                    }
+            #endif
             #if DEBUG
                 DebugPreferencesView()
                     .tabItem {
@@ -38,13 +43,24 @@ public struct PreferencesView: View {
             #endif
         }
         .frame(minHeight: 600)
-        //#if os(iOS)
-        //            Spacer()
-        //            Button("Close Preferences"){
-        //                model.showSettingsDialog = false
-        //            }.buttonStyle(.borderedProminent)
-        //#endif
-        //        }
+    }
+}
+
+/// The toolbar opens preferences as a sheet, which swiping alone can't close on macOS, with a keyboard or with VoiceOver
+struct PreferencesSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            PreferencesView()
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { dismiss() }
+                            .keyboardShortcut(.cancelAction)
+                            .accessibilityIdentifier("closePreferencesButton")
+                    }
+                }
+        }
     }
 }
 

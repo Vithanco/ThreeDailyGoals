@@ -25,27 +25,14 @@ public struct TagFilterView: View {
     }
 
     public var body: some View {
-        ScrollView(.vertical, showsIndicators: false) {
-            FlowLayout(spacing: 8, runSpacing: 8) {
-                ForEach(tags.sorted(), id: \.self) { text in
-                    let isSelected = selectedTags.contains(text)
-                    TagView(
-                        text: text,
-                        isSelected: isSelected,
-                        accentColor: listColor,
-                        onTap: {
-                            if let index = selectedTags.firstIndex(of: text) {
-                                selectedTags.remove(at: index)
-                            } else {
-                                selectedTags.append(text)
-                            }
-                        }
-                    )
-                }
+        // A scroll view always takes the full 100 points, so it is only used when the tags need it
+        ViewThatFits(in: .vertical) {
+            TagFilterChips(tags: tags, selectedTags: $selectedTags, listColor: listColor)
+            ScrollView(.vertical, showsIndicators: false) {
+                TagFilterChips(tags: tags, selectedTags: $selectedTags, listColor: listColor)
             }
-            .padding(.vertical, 6)
         }
-        .frame(maxHeight: 100)  // You may adjust or remove this as needed
+        .frame(maxHeight: 100)
         //   .frame(maxWidth: .infinity)
         .padding(.horizontal, 8)
         .background(
@@ -62,6 +49,33 @@ public struct TagFilterView: View {
             RoundedRectangle(cornerRadius: 12)
                 .stroke(tagContainerBackground.opacity(0.6), lineWidth: 1)
         )
+    }
+}
+
+private struct TagFilterChips: View {
+    let tags: [String]
+    @Binding var selectedTags: [String]
+    let listColor: Color
+
+    var body: some View {
+        FlowLayout(spacing: 8, runSpacing: 8) {
+            ForEach(tags.sorted(), id: \.self) { text in
+                let isSelected = selectedTags.contains(text)
+                TagView(
+                    text: text,
+                    isSelected: isSelected,
+                    accentColor: listColor,
+                    onTap: {
+                        if let index = selectedTags.firstIndex(of: text) {
+                            selectedTags.remove(at: index)
+                        } else {
+                            selectedTags.append(text)
+                        }
+                    }
+                )
+            }
+        }
+        .padding(.vertical, 6)
     }
 }
 

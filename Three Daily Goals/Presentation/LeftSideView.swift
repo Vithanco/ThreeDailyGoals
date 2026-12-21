@@ -13,6 +13,7 @@ struct LeftSideView: View {
     @Environment(DataManager.self) private var dataManager
     @Environment(CloudPreferences.self) private var preferences
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.usesColumnLayout) private var usesColumnLayout
 
     @Query(sort: \TaskItem.changed) private var allTasks: [TaskItem]
     @State private var selectedTags: [String] = []  // <-- State property for TagFilterView
@@ -44,7 +45,7 @@ struct LeftSideView: View {
                 .padding(.vertical, 8)
 
             #if os(iOS)
-                if isLargeDevice {
+                if usesColumnLayout {
                     HStack {
                         Spacer()
                         Circle().frame(width: 10).foregroundStyle(Color.priority).help(
@@ -88,7 +89,7 @@ struct LeftSideView: View {
 
             Spacer()
 
-            let paddingVertical = isLargeDevice ? 16.0 : 4.0
+            let paddingVertical = usesColumnLayout ? 16.0 : 4.0
 
             // List selector section
             VStack(spacing: 8) {

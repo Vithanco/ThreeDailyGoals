@@ -73,6 +73,7 @@ struct SearchToolbarButton: View {
 public struct ItemToolbarContent: ToolbarContent {
     @Environment(DataManager.self) private var dataManager
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.usesColumnLayout) private var usesColumnLayout
     let item: TaskItem
     @State private var showTouchAlert = false
     @State private var touchDescription = ""
@@ -85,7 +86,7 @@ public struct ItemToolbarContent: ToolbarContent {
             ToolbarItem {
                 dataManager.redoButton
             }
-            if !isLargeDevice {
+            if !usesColumnLayout {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
                         .font(.body.weight(.bold))

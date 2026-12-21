@@ -11,9 +11,11 @@ import TipKit
 import tdgCoreMain
 import tdgCoreWidget
 
-/// Navigation destinations for compact (iOS) NavigationStack
+/// Screens of the one-column layout's NavigationStack
 enum CompactDestination: Hashable {
     case search
+    case list(TaskItemState)
+    case task(TaskItem)
 }
 
 @MainActor
@@ -30,8 +32,22 @@ public final class UIStateManager: ItemSelector, DataIssueReporter {
     /// Currently selected list type
     var whichList: TaskItemState = .open
 
-    /// Navigation path for compact (iOS) NavigationStack — unused on macOS
-    var navigationPath = NavigationPath()
+    /// Columns of the column layout; kept here so a rebuilt layout opens as the user left it
+    var columnVisibility = NavigationSplitViewVisibility.all
+
+    /// Half-typed tags by task, kept here so they survive the task editor being rebuilt
+    private(set) var tagDrafts: [UUID: String] = [:]
+
+    /// Path of the one-column layout; the column layout uses `whichList` and `selectedItem` instead
+    var compactPath: [CompactDestination] = [] {
+        didSet {
+            // Going back from the search screen ends the search, like its Done button
+            if isSearching, oldValue.contains(.search), !compactPath.contains(.search) {
+                isSearching = false
+                searchText = ""
+            }
+        }
+    }
 
     // MARK: - Dialog States
 
@@ -152,18 +168,14 @@ public final class UIStateManager: ItemSelector, DataIssueReporter {
     func startSearch() {
         isSearching = true
         selectedItem = nil
-        #if os(iOS)
-        navigationPath.append(CompactDestination.search)
-        #endif
+        compactPath.append(.search)
     }
 
     /// Stop searching and clear query
     func stopSearch() {
         isSearching = false
         searchText = ""
-        #if os(iOS)
-        navigationPath = NavigationPath()
-        #endif
+        compactPath = []
     }
 
     /// Show preferences dialog
@@ -192,8 +204,50 @@ public final class UIStateManager: ItemSelector, DataIssueReporter {
             selectedItem = newItem
             isSearching = false
             searchText = ""
-            navigationPath = NavigationPath([newItem])
+            compactPath = [.task(newItem)]
         #endif
+    }
+
+    // MARK: - Layout Switching
+
+    /// Folding a foldable iPhone switches layouts; this keeps the user on the list and task they were looking at.
+    func adoptRegularLayout() {
+        let lastTask = compactPath.last { if case .task = $0 { true } else { false } }
+        let lastList = compactPath.last { if case .list = $0 { true } else { false } }
+
+        if case .list(let list) = lastList {
+            whichList = list
+        } else if case .task(let item) = lastTask, item.state != .priority {
+            whichList = item.state
+        }
+        if case .task(let item) = lastTask {
+            selectedItem = item
+        } else {
+            selectedItem = nil
+        }
+        // On a narrow column layout the sidebar would slide over the task
+        columnVisibility = selectedItem == nil ? .all : .doubleColumn
+    }
+
+    func adoptCompactLayout() {
+        var path: [CompactDestination] = []
+        if isSearching {
+            path.append(.search)
+        } else if let selectedItem, selectedItem.state == whichList {
+            path.append(.list(whichList))
+        }
+        if let selectedItem {
+            path.append(.task(selectedItem))
+        }
+        compactPath = path
+    }
+
+    func tagDraft(for item: TaskItem) -> String {
+        tagDrafts[item.uuid] ?? ""
+    }
+
+    func setTagDraft(_ text: String, for item: TaskItem) {
+        tagDrafts[item.uuid] = text.isEmpty ? nil : text
     }
 
     /// Show the new item dialog

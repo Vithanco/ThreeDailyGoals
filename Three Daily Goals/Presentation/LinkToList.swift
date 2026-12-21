@@ -15,6 +15,7 @@ private struct ListLabel: View {
     @Environment(CloudPreferences.self) private var preferences
     @Environment(\.colorScheme) private var colorScheme
     @Environment(UIStateManager.self) private var uiState
+    @Environment(\.usesColumnLayout) private var usesColumnLayout
 
     init(whichList: TaskItemState) {
         self.whichList = whichList
@@ -44,13 +45,13 @@ private struct ListLabel: View {
         return whichList.color
     }
 
-    // Check if this list is currently selected
+    // Only the column layout shows a selected list
     private var isSelected: Bool {
-        return uiState.whichList == whichList
+        return usesColumnLayout && uiState.whichList == whichList
     }
 
     private var verticalPadding: CGFloat {
-        return isLargeDevice ? 12.0 : 4.0
+        return usesColumnLayout ? 12.0 : 4.0
     }
 
     // Stronger background and shadow for standout effect
@@ -140,10 +141,11 @@ struct LinkToList: View {
     @Environment(UIStateManager.self) private var uiState
     @Environment(DataManager.self) private var dataManager
     @Environment(CloudPreferences.self) private var preferences
+    @Environment(\.usesColumnLayout) private var usesColumnLayout
 
     var body: some View {
         SingleView {
-            if isLargeDevice {
+            if usesColumnLayout {
                 Button(action: {
                     uiState.select(which: whichList, item: dataManager.list(which: whichList).first)
                 }) {
@@ -151,7 +153,7 @@ struct LinkToList: View {
                 }
                 .buttonStyle(.plain)
             } else {
-                NavigationLink(value: whichList) {
+                NavigationLink(value: CompactDestination.list(whichList)) {
                     ListLabel(whichList: whichList)
                 }
             }

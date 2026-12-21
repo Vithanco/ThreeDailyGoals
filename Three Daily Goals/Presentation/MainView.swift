@@ -23,11 +23,44 @@ struct SingleView<Content: View>: View {
     }
 }
 
+#if os(macOS)
+    private let columnLayoutByDefault = true
+#else
+    private let columnLayoutByDefault = false
+#endif
+
+extension EnvironmentValues {
+    /// MainView shows lists and task side by side, so lists select instead of navigating
+    @Entry var usesColumnLayout: Bool = columnLayoutByDefault
+    /// Below this height views use their tighter variants, e.g. on an iPhone Duo or iPhone SE
+    @Entry var hasShortHeight: Bool = false
+}
+
 struct MainView: View {
     @Environment(UIStateManager.self) private var uiState
     @Environment(CloudPreferences.self) private var preferences
     @Environment(DataManager.self) private var dataManager
     @State private var hasLoadedData = false
+    @State private var shownLayoutIsColumns: Bool?
+    @State private var hasShortHeight = false
+
+    #if os(iOS)
+        @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+        @Environment(\.verticalSizeClass) private var verticalSizeClass
+    #endif
+
+    /// Columns need room both ways; a phone in landscape keeps the one-column layout
+    private var fitsColumnLayout: Bool {
+        #if os(iOS)
+            horizontalSizeClass == .regular && verticalSizeClass == .regular
+        #else
+            true
+        #endif
+    }
+
+    private var usesColumnLayout: Bool {
+        shownLayoutIsColumns ?? fitsColumnLayout
+    }
 
     #if os(macOS)
         @Environment(\.openWindow) private var openWindow
@@ -38,13 +71,34 @@ struct MainView: View {
         @Bindable var uiState = uiState
 
         return SingleView {
-            if isLargeDevice {
-                RegularMainView().frame(minWidth: 1200, minHeight: 600)
+            if usesColumnLayout {
+                #if os(macOS)
+                    RegularMainView().frame(minWidth: 1200, minHeight: 600)
+                #else
+                    RegularMainView()
+                #endif
             } else {
                 CompactMainView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(Color.background)
+        #if os(iOS)
+            .onGeometryChange(for: Bool.self) { proxy in
+                proxy.size.height < 680
+            } action: { isShort in
+                hasShortHeight = isShort
+            }
+        #endif
+        .onChange(of: fitsColumnLayout, initial: true) { _, fits in
+            if let shown = shownLayoutIsColumns, shown != fits {
+                if fits {
+                    uiState.adoptRegularLayout()
+                } else {
+                    uiState.adoptCompactLayout()
+                }
+            }
+            shownLayoutIsColumns = fits
+        }
         .task {
             // Defer heavy data operations until after initial UI render
             guard !hasLoadedData else { return }
@@ -73,7 +127,7 @@ struct MainView: View {
             }
         #endif
         .sheet(isPresented: $uiState.showSettingsDialog) {
-            PreferencesView()
+            PreferencesSheet()
         }
         .sheet(isPresented: $uiState.showSelectDuringImportDialog) {
             SelectVersions(choices: uiState.selectDuringImport)
@@ -148,6 +202,8 @@ struct MainView: View {
                 }
             }
         )
+        .environment(\.usesColumnLayout, usesColumnLayout)
+        .environment(\.hasShortHeight, hasShortHeight)
     }
 }
 

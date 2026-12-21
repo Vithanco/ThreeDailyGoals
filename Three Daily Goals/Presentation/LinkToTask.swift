@@ -10,11 +10,12 @@ import tdgCoreMain
 
 struct LinkToTask: View {
     @Environment(UIStateManager.self) private var uiState
+    @Environment(\.usesColumnLayout) private var usesColumnLayout
     @Bindable var item: TaskItem
     let list: TaskItemState
 
     var body: some View {
-        if isLargeDevice {
+        if usesColumnLayout {
             Button(action: {
                 uiState.select(which: list, item: item)
             }) {
@@ -23,7 +24,7 @@ struct LinkToTask: View {
             .buttonStyle(PlainButtonStyle())
             .accessibilityIdentifier("linkToTask" + item.title)
         } else {
-            NavigationLink(value: item) {
+            NavigationLink(value: CompactDestination.task(item)) {
                 TaskAsLine(item: item)
             }
             .accessibilityIdentifier(item.id.description)

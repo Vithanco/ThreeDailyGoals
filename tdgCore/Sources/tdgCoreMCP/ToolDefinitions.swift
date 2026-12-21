@@ -1,4 +1,5 @@
 import MCP
+import tdgCoreMain
 
 public let allTools: [Tool] = [
     findTasksTool,
@@ -26,10 +27,7 @@ let findTasksTool = Tool(
             "state": .object([
                 "type": .string("string"),
                 "description": .string("Filter by task state"),
-                "enum": .array([
-                    .string("open"), .string("priority"), .string("pendingResponse"), .string("closed"),
-                    .string("dead"),
-                ]),
+                "enum": stateNames(TaskItemState.allCases),
             ]),
             "tags": .object([
                 "type": .string("array"),
@@ -38,7 +36,10 @@ let findTasksTool = Tool(
             ]),
             "due_within_days": .object([
                 "type": .string("integer"),
-                "description": .string("Only return tasks with a due date within this many days from today"),
+                "description": .string(
+                    "Only return tasks due from today (0) up to this many days ahead. Overdue tasks are not included."),
+                "minimum": .int(ToolLimits.dueWithinDays.lowerBound),
+                "maximum": .int(ToolLimits.dueWithinDays.upperBound),
             ]),
         ]),
     ]),
@@ -81,7 +82,7 @@ let getStatisticsTool = Tool(
 let getCompassCheckStatusTool = Tool(
     name: "get_compass_check_status",
     description:
-        "Get the Compass Check daily review status: current streak, longest streak, last check date, and whether the check was done today. Note: data may be stale if the app has not synced recently.",
+        "Get the Compass Check daily review status: current streak, longest streak, last check date, and whether the check was done today (last_check is null if there never was one). The app provides this data, so it may be stale if the app has not run recently on this Mac.",
     inputSchema: .object([
         "type": .string("object")
     ]),
@@ -91,7 +92,7 @@ let getCompassCheckStatusTool = Tool(
 let getPreferencesTool = Tool(
     name: "get_preferences",
     description:
-        "Get app preferences: task expiry days, compass check scheduled time, notification settings, and short ID prefix. Note: data may be stale if the app has not synced recently.",
+        "Get app preferences: task expiry days, compass check scheduled time (HH:MM, local time), whether notifications are enabled, and short ID prefix. The app provides this data, so it may be stale if the app has not run recently on this Mac.",
     inputSchema: .object([
         "type": .string("object")
     ]),
@@ -100,7 +101,8 @@ let getPreferencesTool = Tool(
 
 let listTagsTool = Tool(
     name: "list_tags",
-    description: "List all tags with the number of active tasks (open + priority + pendingResponse) using each tag.",
+    description:
+        "List the tags of active tasks (open + priority + pendingResponse) with the number of tasks using each tag.",
     inputSchema: .object([
         "type": .string("object")
     ]),
@@ -134,7 +136,7 @@ let createTaskTool = Tool(
             "state": .object([
                 "type": .string("string"),
                 "description": .string("Initial state (default: open)"),
-                "enum": .array([.string("open"), .string("priority"), .string("pendingResponse")]),
+                "enum": stateNames(TaskItemState.creatable),
             ]),
         ]),
         "required": .array([.string("title")]),
@@ -173,11 +175,13 @@ let updateTaskTool = Tool(
             "estimated_minutes": .object([
                 "type": .string("integer"),
                 "description": .string("Estimated effort in minutes"),
+                "minimum": .int(ToolLimits.estimatedMinutes.lowerBound),
+                "maximum": .int(ToolLimits.estimatedMinutes.upperBound),
             ]),
         ]),
         "required": .array([.string("id")]),
     ]),
-    annotations: .init(destructiveHint: false, idempotentHint: true, openWorldHint: false)
+    annotations: .init(destructiveHint: true, idempotentHint: true, openWorldHint: false)
 )
 
 let manageTagsTool = Tool(
@@ -195,7 +199,7 @@ let manageTagsTool = Tool(
             "action": .object([
                 "type": .string("string"),
                 "description": .string("Tag action: add, remove, or set"),
-                "enum": .array([.string("add"), .string("remove"), .string("set")]),
+                "enum": .array(TagAction.names.map(Value.string)),
             ]),
             "tags": .object([
                 "type": .string("array"),
@@ -205,5 +209,9 @@ let manageTagsTool = Tool(
         ]),
         "required": .array([.string("id"), .string("action"), .string("tags")]),
     ]),
-    annotations: .init(destructiveHint: false, idempotentHint: false, openWorldHint: false)
+    annotations: .init(destructiveHint: true, idempotentHint: true, openWorldHint: false)
 )
+
+private func stateNames(_ states: [TaskItemState]) -> Value {
+    .array(states.map { .string($0.apiName) })
+}

@@ -83,5 +83,10 @@ let package = Package(
             dependencies: ["tdgCoreShare"],
             path: "Tests/tdgCoreShareTests"
         ),
+        .testTarget(
+            name: "tdgCoreMCPTests",
+            dependencies: ["tdgCoreMCP"],
+            path: "Tests/tdgCoreMCPTests"
+        ),
     ]
 )
