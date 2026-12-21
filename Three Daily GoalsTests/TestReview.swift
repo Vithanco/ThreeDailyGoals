@@ -46,10 +46,8 @@ struct TestReview {
         compassCheckManager.moveStateForward()
         #expect(compassCheckManager.currentStep.id == "review")
         compassCheckManager.moveStateForward()
-        if OsRelated.currentOS == .macOS {
-            #expect(compassCheckManager.currentStep.id == "plan")
-            compassCheckManager.moveStateForward()
-        }
+        #expect(compassCheckManager.currentStep.id == "plan")
+        compassCheckManager.moveStateForward()
         #expect(compassCheckManager.currentStep.id == "inform")
         #expect(pref.daysOfCompassCheck == 1)
         for t in dataManager.allTasks {
