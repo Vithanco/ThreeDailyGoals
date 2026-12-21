@@ -32,6 +32,10 @@ struct Three_Daily_GoalsApp: App {
                 || ProcessInfo.processInfo.environment["XCTestSessionIdentifier"] != nil
             {
                 enableTesting = true
+                #if os(macOS)
+                    // AppKit would take "enable-testing" for a file to open and show no window
+                    UserDefaults.standard.register(defaults: ["NSTreatUnknownArgumentsAsOpen": "NO"])
+                #endif
             }
         #endif
 
