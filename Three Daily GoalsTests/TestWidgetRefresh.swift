@@ -72,8 +72,18 @@ struct TestWidgetRefresh {
 
     @Test func finishingACompassCheckRedrawsTheStreak() {
         let (app, updater) = appWithRecordingUpdater()
+        app.preferences.lastCompassCheck = app.timeProvider.getDate(daysPrior: 1)
+        updater.reloads = 0
 
         app.compassCheckManager.endCompassCheck(didFinishCompassCheck: true)
+
+        #expect(updater.reloads > 0)
+    }
+
+    @Test func aStreakChangedOutsideTheCompassCheckRedrawsTheWidgets() {
+        let (app, updater) = appWithRecordingUpdater()
+
+        app.preferences.daysOfCompassCheck = 7
 
         #expect(updater.reloads > 0)
     }

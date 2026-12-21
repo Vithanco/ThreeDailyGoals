@@ -162,6 +162,8 @@ final public class CloudPreferences {
     let timeProvider: TimeProvider
     /// Called after another device changed any preference, never for changes made on this device.
     public var onExternalChange: (() -> Void)?
+    /// Called after a value the widgets show changed, on this device or another one.
+    public var onWidgetDataChange: (() -> Void)?
 
     // Cached because @Observable can't see changes inside the store
     private var _daysOfCompassCheck: Int = 0
@@ -220,6 +222,7 @@ final public class CloudPreferences {
         _expiryAfter = Self.storedExpiryAfter(in: store)
         _compassCheckStepToggles = [:]
         onExternalChange?()
+        onWidgetDataChange?()
     }
 
     public var isProductionEnvironment: Bool { CKContainer.isProductionEnvironment }
@@ -235,6 +238,7 @@ extension CloudPreferences {
         set {
             _daysOfCompassCheck = newValue
             store.set(newValue, forKey: StorageKeys.daysOfCompassCheck)
+            onWidgetDataChange?()
         }
     }
 
@@ -334,6 +338,7 @@ extension CloudPreferences {
         set {
             _lastCompassCheck = newValue
             store.set(newValue, forKey: StorageKeys.lastCompassCheckString)
+            onWidgetDataChange?()
         }
     }
 
@@ -347,8 +352,11 @@ extension CloudPreferences {
         return value
     }
 
+    /// Leaves an unchanged value alone, because the app sets the priorities on every save.
     public func setPriority(nr: Int, value: String) {
+        guard getPriority(nr: nr) != value else { return }
         store.set(value, forKey: nrToCloudKey(nr: nr))
+        onWidgetDataChange?()
     }
 
     public func getPriorityUUID(nr: Int) -> String {
@@ -357,8 +365,11 @@ extension CloudPreferences {
         return value
     }
 
+    /// Leaves an unchanged value alone, because the app sets the priorities on every save.
     public func setPriorityUUID(nr: Int, value: String) {
+        guard getPriorityUUID(nr: nr) != value else { return }
         store.set(value, forKey: StorageKeys.priorityUUID(nr))
+        onWidgetDataChange?()
     }
 
     // MARK: - Compass Check Step Toggles

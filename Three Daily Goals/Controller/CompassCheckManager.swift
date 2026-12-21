@@ -289,8 +289,6 @@ public final class CompassCheckManager {
 
         dataManager.updateUndoRedoStatus()
         setupCompassCheckNotification()
-        dataManager.widgetUpdater?.reloadWidgets()
-
     }
 
     func resumeCompassCheck() {

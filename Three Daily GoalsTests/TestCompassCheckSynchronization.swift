@@ -29,6 +29,16 @@ struct TestCompassCheckSynchronization {
         preferences.clearCompassCheckProgress()
     }
 
+    @Test
+    func syncHandlerDoesNotKeepTheCompassCheckManagerAlive() {
+        weak var compassCheckManager: CompassCheckManager?
+        do {
+            compassCheckManager = setupApp(isTesting: true).compassCheckManager
+        }
+
+        #expect(compassCheckManager == nil)
+    }
+
     // MARK: - Step Synchronization Tests
 
     @Test

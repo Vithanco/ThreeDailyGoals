@@ -141,11 +141,13 @@ public func setupApp(
     dataManager.widgetUpdater = finalPreferences
     dataManager.itemSelector = uiState
     dataManager.dataIssueReporter = uiState
-    finalPreferences.onExternalChange = { [mirroredStore] in
+    finalPreferences.onExternalChange = { [mirroredStore, weak compassCheckManager] in
         mirroredStore?.updateFile()
-        compassCheckManager.onPreferencesChange()
-        // Not published: this device may not have the tasks yet that go with the other device's priorities
-        dataManager.widgetUpdater?.reloadWidgets()
+        compassCheckManager?.onPreferencesChange()
+    }
+    // Only redraws: this device may not have the tasks yet that go with another device's priorities
+    finalPreferences.onWidgetDataChange = { [weak dataManager] in
+        dataManager?.widgetUpdater?.reloadWidgets()
     }
 
     // MARK: - Step 9: Initialize Data and Setup
@@ -200,13 +202,12 @@ public func setupApp(
 #endif
 
 extension CloudPreferences: WidgetUpdater {
-    /// Runs on every save, so it leaves unchanged values alone rather than send them to iCloud again
+    /// Reloads even when the priorities are unchanged, because the "Get me a Task" widget shows any open task
     public func updatePriorities(prioTasks: [TaskItem]) {
         for nr in 1...max(5, prioTasks.count) {
             let task = nr <= prioTasks.count ? prioTasks[nr - 1] : nil
-            let title = task?.title ?? "", uuid = task?.id ?? ""
-            if getPriority(nr: nr) != title { setPriority(nr: nr, value: title) }
-            if getPriorityUUID(nr: nr) != uuid { setPriorityUUID(nr: nr, value: uuid) }
+            setPriority(nr: nr, value: task?.title ?? "")
+            setPriorityUUID(nr: nr, value: task?.id ?? "")
         }
         reloadWidgets()
     }
