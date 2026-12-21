@@ -29,7 +29,7 @@ public final class DataManager {
 
     let modelContext: ModelContext
     let timeProvider: TimeProvider
-    var priorityUpdater: PriorityUpdater?
+    var widgetUpdater: WidgetUpdater?
     var itemSelector: ItemSelector?
     var dataIssueReporter: DataIssueReporter?
     var jsonExportDoc: JSONWriteOnlyDoc? {
@@ -46,6 +46,7 @@ public final class DataManager {
 
         // Set up undo manager notifications
         setupUndoNotifications()
+        publishPrioritiesOnEverySave()
         updateUndoRedoState()
     }
 
@@ -132,20 +133,8 @@ public final class DataManager {
         save()
     }
 
-    /// Move a task to a different state with priority tracking
-    func moveWithPriorityTracking(task: TaskItem, to state: TaskItemState) {
-        if task.state == state {
-            return  // nothing to be done
-        }
-        let moveFromPriority = task.state == .priority
-
-        // Update the task state
-        move(task: task, to: state)
-
-        // Did it touch priorities (in or out)? If so, update priorities
-        if state == .priority || moveFromPriority {
-            priorityUpdater?.updatePriorities(prioTasks: list(which: .priority))
-        }
+    func publishPriorities() {
+        widgetUpdater?.updatePriorities(prioTasks: list(which: .priority))
     }
 
     /// Create a new task
@@ -661,6 +650,16 @@ public final class DataManager {
         modelContext.undoManager?.endUndoGrouping()
     }
 
+    /// Views save through their own context and autosave, so this catches every change, not only those made here
+    private func publishPrioritiesOnEverySave() {
+        let container = modelContext.container
+        NotificationCenter.default.addObserver(forName: ModelContext.didSave, object: nil, queue: .main) {
+            [weak self, weak container] notification in
+            guard let container, (notification.object as? ModelContext)?.container === container else { return }
+            MainActor.assumeIsolated { self?.publishPriorities() }
+        }
+    }
+
     private func setupUndoNotifications() {
         guard let undoManager = modelContext.undoManager else { return }
 
@@ -950,7 +949,7 @@ public final class DataManager {
     /// Close button for task items
     func closeButton(item: TaskItem) -> some View {
         Button(action: { [self] in
-            moveWithPriorityTracking(task: item, to: .closed)
+            move(task: item, to: .closed)
         }) {
             Label("Close", systemImage: imgClosed)
         }
@@ -962,7 +961,7 @@ public final class DataManager {
     /// Kill button for task items
     func killButton(item: TaskItem) -> some View {
         Button(action: { [self] in
-            moveWithPriorityTracking(task: item, to: .dead)
+            move(task: item, to: .dead)
         }) {
             Label("Graveyard", systemImage: imgGraveyard)
         }
@@ -974,7 +973,7 @@ public final class DataManager {
     /// Open button for task items
     func openButton(item: TaskItem) -> some View {
         Button(action: { [self] in
-            moveWithPriorityTracking(task: item, to: .open)
+            move(task: item, to: .open)
         }) {
             Label("Open", systemImage: imgOpen)
         }
@@ -986,7 +985,7 @@ public final class DataManager {
     /// Wait for response button for task items
     func waitForResponseButton(item: TaskItem) -> some View {
         Button(action: { [self] in
-            moveWithPriorityTracking(task: item, to: .pendingResponse)
+            move(task: item, to: .pendingResponse)
         }) {
             Label("Pending", systemImage: imgPendingResponse)
         }
@@ -1000,7 +999,7 @@ public final class DataManager {
     /// Priority button for task items
     func priorityButton(item: TaskItem) -> some View {
         Button(action: { [self] in
-            moveWithPriorityTracking(task: item, to: .priority)
+            move(task: item, to: .priority)
         }) {
             Label("Priority", systemImage: imgPriority)
         }

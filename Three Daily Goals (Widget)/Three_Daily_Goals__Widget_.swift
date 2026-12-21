@@ -32,28 +32,8 @@ class Provider: AppIntentTimelineProvider {
     > {
         let entry = PriorityEntry(date: Date(), configuration: configuration)
 
-        // Only refresh on explicit reload - app calls WidgetCenter.reloadAllTimelines() when priorities change
-        return Timeline(entries: [entry], policy: .never)
-    }
-
-    // MARK: - AppIntentTimelineProvider Protocol Requirements
-
-    func getSnapshot(
-        for configuration: ConfigurationAppIntent, in context: Context, completion: @escaping (PriorityEntry) -> Void
-    ) {
-        let entry = PriorityEntry(date: Date(), configuration: configuration)
-        completion(entry)
-    }
-
-    func getTimeline(
-        for configuration: ConfigurationAppIntent, in context: Context,
-        completion: @escaping (Timeline<PriorityEntry>) -> Void
-    ) {
-        let entry = PriorityEntry(date: Date(), configuration: configuration)
-
-        // Only refresh on explicit reload - app calls WidgetCenter.reloadAllTimelines() when priorities change
-        let timeline = Timeline(entries: [entry], policy: .never)
-        completion(timeline)
+        // The app redraws the widget when data changes; the Compass Check status and streak change by themselves
+        return Timeline(entries: [entry], policy: .after(RealTimeProvider().getCompassCheckInterval().end))
     }
 }
 

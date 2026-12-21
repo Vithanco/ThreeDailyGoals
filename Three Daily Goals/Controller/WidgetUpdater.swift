@@ -2,6 +2,7 @@ import Foundation
 import tdgCoreMain
 
 @MainActor
-public protocol PriorityUpdater {
+public protocol WidgetUpdater {
     func updatePriorities(prioTasks: [TaskItem])
+    func reloadWidgets()
 }
