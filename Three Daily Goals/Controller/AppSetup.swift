@@ -204,11 +204,7 @@ public func setupApp(
 extension CloudPreferences: WidgetUpdater {
     /// Reloads even when the priorities are unchanged, because the "Get me a Task" widget shows any open task
     public func updatePriorities(prioTasks: [TaskItem]) {
-        for nr in 1...max(5, prioTasks.count) {
-            let task = nr <= prioTasks.count ? prioTasks[nr - 1] : nil
-            setPriority(nr: nr, value: task?.title ?? "")
-            setPriorityUUID(nr: nr, value: task?.id ?? "")
-        }
+        setPriorities(prioTasks.map { (title: $0.title, uuid: $0.id) })
         reloadWidgets()
     }
 

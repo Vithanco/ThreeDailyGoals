@@ -144,13 +144,12 @@ public struct MCPToolRouter {
 
     private func getCompassCheckStatus() throws -> Any {
         let preferences = try preferences()
-        let hasChecked = preferences.hasDoneCompassCheck
         return [
-            "current_streak": hasChecked ? preferences.daysOfCompassCheck : 0,
+            "current_streak": preferences.daysOfCompassCheck,
             "longest_streak": preferences.longestStreak,
-            "last_check": hasChecked ? formatTimestamp(preferences.lastCompassCheck) : NSNull(),
-            "done_today": hasChecked && preferences.didCompassCheckToday,
-            "streak_active": hasChecked && preferences.isStreakActive,
+            "last_check": preferences.hasDoneCompassCheck ? formatTimestamp(preferences.lastCompassCheck) : NSNull(),
+            "done_today": preferences.didCompassCheckToday,
+            "streak_active": preferences.isStreakActive,
         ] as [String: Any]
     }
 

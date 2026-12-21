@@ -223,6 +223,27 @@ struct CloudPreferencesSyncTests {
     }
 
     @Test
+    func longestStreakSurvivesAShorterOneFromANewDevice() {
+        let oldDevice = preferences(streak: 10, lastCheck: daysAgo(1))
+        oldDevice.longestStreak = 40
+
+        receive(streak: 1, longest: 1, lastCheck: time.now)
+
+        #expect(oldDevice.longestStreak == 40)
+        #expect(makePreferences().longestStreak == 40)
+    }
+
+    @Test
+    func longerLongestStreakFromAnotherDeviceIsTakenOver() {
+        let newDevice = preferences(streak: 1, lastCheck: time.now)
+
+        receive(streak: 1, longest: 40, lastCheck: time.now)
+
+        #expect(newDevice.longestStreak == 40)
+        #expect(makePreferences().longestStreak == 40)
+    }
+
+    @Test
     func nextReminderFallsIntoTheNextPeriodOnceDone() {
         let preferences = makePreferences()
         preferences.compassCheckTime = time.todayAt(hour: 18, min: 0)

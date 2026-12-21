@@ -270,14 +270,8 @@ public final class CompassCheckManager {
 
         timer.cancelTimer()
 
-        if didFinishCompassCheck && !preferences.didCompassCheckToday {
-            // A broken or never started streak reads as 0, also after it was set, until the new date is saved
-            let streak = preferences.daysOfCompassCheck + 1
-            preferences.daysOfCompassCheck = streak
-            preferences.lastCompassCheck = timeProvider.now
-            if streak > preferences.longestStreak {
-                preferences.longestStreak = streak
-            }
+        if didFinishCompassCheck {
+            preferences.recordCompassCheck()
         }
 
         dataManager.updateUndoRedoStatus()

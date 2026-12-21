@@ -160,6 +160,8 @@ public class CloudKeyValueStore: KeyValueStorage {
 final public class CloudPreferences {
     var store: KeyValueStorage
     let timeProvider: TimeProvider
+    /// What `lastCompassCheck` returns until the first Compass Check.
+    private let launchTime: Date
     /// Called after another device changed any preference, never for changes made on this device.
     public var onExternalChange: (() -> Void)?
     /// Called after a value the widgets show changed, on this device or another one.
@@ -167,8 +169,8 @@ final public class CloudPreferences {
 
     // Cached because @Observable can't see changes inside the store
     private var _daysOfCompassCheck: Int = 0
+    private var _longestStreak: Int = 0
     private var _lastCompassCheck: Date?
-    private let launchTime: Date
     private var _expiryAfter: Int = 30
     private var _compassCheckStepToggles: [String: Bool] = [:]
 
@@ -180,6 +182,7 @@ final public class CloudPreferences {
         self.timeProvider = timeProvider
 
         self._daysOfCompassCheck = store.int(forKey: StorageKeys.daysOfCompassCheck)
+        self._longestStreak = store.int(forKey: StorageKeys.longestStreak)
         self._lastCompassCheck = Self.storedLastCompassCheck(in: store)
         self.launchTime = timeProvider.now
         self._expiryAfter = Self.storedExpiryAfter(in: store)
@@ -225,28 +228,48 @@ final public class CloudPreferences {
         let localIsLater = localDate > syncedDate
         let (earlier, later) = localIsLater ? (synced, local) : (local, synced)
 
-        let periodsApart = timeProvider.calendar.dateComponents(
-            [.day], from: timeProvider.getCompassCheckInterval(forDate: earlier.date).start,
-            to: timeProvider.getCompassCheckInterval(forDate: later.date).start
-        ).day
-        let streak =
-            switch periodsApart {
-            case 0: max(earlier.streak, later.streak)
-            case 1: max(earlier.streak + 1, later.streak)
-            default: later.streak
-            }
+        let periodsApart =
+            timeProvider.calendar.dateComponents(
+                [.day], from: timeProvider.beginOfReviewWindow(for: earlier.date),
+                to: timeProvider.beginOfReviewWindow(for: later.date)
+            ).day ?? .max
+        let streak = periodsApart <= 1 ? max(earlier.streak + periodsApart, later.streak) : later.streak
 
         // Writing only what iCloud lacks keeps two devices from answering each other forever
         let isLocalCheckMissing = localIsLater && periodsApart != 0
         guard isLocalCheckMissing || streak > synced.streak else { return }
+        saveStreak(streak, lastCheck: later.date)
+    }
+
+    private func saveStreak(_ streak: Int, lastCheck: Date) {
+        _daysOfCompassCheck = streak
+        _lastCompassCheck = lastCheck
         store.set(streak, forKey: StorageKeys.daysOfCompassCheck)
-        store.set(later.date, forKey: StorageKeys.lastCompassCheckString)
+        store.set(lastCheck, forKey: StorageKeys.lastCompassCheckString)
         if streak > longestStreak {
             longestStreak = streak
         }
     }
 
+    /// A broken or never started streak reads as 0, so it restarts at 1.
+    public func recordCompassCheck() {
+        guard !didCompassCheckToday else { return }
+        saveStreak(daysOfCompassCheck + 1, lastCheck: timeProvider.now)
+        onWidgetDataChange?()
+    }
+
+    /// iCloud replaces the value, also with a lower one from a device that didn't know the record yet.
+    private func mergeLongestStreak() {
+        let synced = store.int(forKey: StorageKeys.longestStreak)
+        if synced < _longestStreak {
+            store.set(_longestStreak, forKey: StorageKeys.longestStreak)
+        } else {
+            _longestStreak = synced
+        }
+    }
+
     private func refreshFromStore() {
+        mergeLongestStreak()
         mergeStreakIntoStore()
         _daysOfCompassCheck = store.int(forKey: StorageKeys.daysOfCompassCheck)
         if let date = Self.storedLastCompassCheck(in: store) {
@@ -291,7 +314,6 @@ extension CloudPreferences {
             ?? periodEnd
     }
 
-    /// Until the first Compass Check, `lastCompassCheck` is the launch time.
     public var hasDoneCompassCheck: Bool {
         return _lastCompassCheck != nil
     }
@@ -341,9 +363,10 @@ extension CloudPreferences {
 
     public var longestStreak: Int {
         get {
-            return store.int(forKey: StorageKeys.longestStreak)
+            return _longestStreak
         }
         set {
+            _longestStreak = newValue
             store.set(newValue, forKey: StorageKeys.longestStreak)
         }
     }
@@ -387,24 +410,27 @@ extension CloudPreferences {
         return value
     }
 
-    /// Leaves an unchanged value alone, because the app sets the priorities on every save.
-    public func setPriority(nr: Int, value: String) {
-        guard getPriority(nr: nr) != value else { return }
-        store.set(value, forKey: nrToCloudKey(nr: nr))
-        onWidgetDataChange?()
-    }
-
     public func getPriorityUUID(nr: Int) -> String {
         let key = StorageKeys.priorityUUID(nr)
         let value = store.string(forKey: key) ?? ""
         return value
     }
 
-    /// Leaves an unchanged value alone, because the app sets the priorities on every save.
-    public func setPriorityUUID(nr: Int, value: String) {
-        guard getPriorityUUID(nr: nr) != value else { return }
-        store.set(value, forKey: StorageKeys.priorityUUID(nr))
-        onWidgetDataChange?()
+    /// Leaves unchanged values alone, because the app sets the priorities on every save.
+    public func setPriorities(_ priorities: [(title: String, uuid: String)]) {
+        var hasChanged = false
+        for nr in 1...max(5, priorities.count) {
+            let (title, uuid) = nr <= priorities.count ? priorities[nr - 1] : ("", "")
+            if getPriority(nr: nr) != title {
+                store.set(title, forKey: nrToCloudKey(nr: nr))
+                hasChanged = true
+            }
+            if getPriorityUUID(nr: nr) != uuid {
+                store.set(uuid, forKey: StorageKeys.priorityUUID(nr))
+                hasChanged = true
+            }
+        }
+        if hasChanged { onWidgetDataChange?() }
     }
 
     // MARK: - Compass Check Step Toggles

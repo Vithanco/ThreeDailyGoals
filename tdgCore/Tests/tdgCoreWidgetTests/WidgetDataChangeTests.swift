@@ -11,7 +11,6 @@ struct WidgetDataChangeTests {
 
     final class Signals {
         var count = 0
-        var externalChangeSeen = false
     }
 
     init() {
@@ -34,23 +33,36 @@ struct WidgetDataChangeTests {
         #expect(signals.count == 1)
     }
 
-    @Test func changedPriorityIsSignalled() {
-        preferences.setPriority(nr: 1, value: "Write the report")
-        preferences.setPriorityUUID(nr: 1, value: "A-UUID")
+    @Test func finishedCompassCheckIsSignalledOnce() {
+        preferences.recordCompassCheck()
+        preferences.recordCompassCheck()
 
-        #expect(signals.count == 2)
+        #expect(preferences.daysOfCompassCheck == 1)
+        #expect(signals.count == 1)
     }
 
-    @Test func unchangedPriorityIsNotSignalled() {
-        preferences.setPriority(nr: 1, value: "Write the report")
-        preferences.setPriorityUUID(nr: 1, value: "A-UUID")
+    @Test func changedPrioritiesAreSignalledOnce() {
+        preferences.setPriorities([("Write the report", "A-UUID"), ("Call the bank", "B-UUID")])
+
+        #expect(signals.count == 1)
+    }
+
+    @Test func unchangedPrioritiesAreNotSignalled() {
+        preferences.setPriorities([("Write the report", "A-UUID")])
         signals.count = 0
 
-        preferences.setPriority(nr: 1, value: "Write the report")
-        preferences.setPriorityUUID(nr: 1, value: "A-UUID")
-        preferences.setPriority(nr: 2, value: "")
+        preferences.setPriorities([("Write the report", "A-UUID")])
 
         #expect(signals.count == 0)
+    }
+
+    @Test func removedPriorityIsCleared() {
+        preferences.setPriorities([("Write the report", "A-UUID"), ("Call the bank", "B-UUID")])
+
+        preferences.setPriorities([("Write the report", "A-UUID")])
+
+        #expect(preferences.getPriority(nr: 2) == "")
+        #expect(preferences.getPriorityUUID(nr: 2) == "")
     }
 
     @Test func preferencesWidgetsDoNotShowAreNotSignalled() {
@@ -63,11 +75,12 @@ struct WidgetDataChangeTests {
     }
 
     @Test func externalChangeIsSignalledAfterTheSyncHandlerRan() {
-        preferences.onExternalChange = { [signals] in signals.externalChangeSeen = signals.count == 0 }
+        var signalsBeforeSyncHandler: Int?
+        preferences.onExternalChange = { [signals] in signalsBeforeSyncHandler = signals.count }
 
         store.simulateExternalChange()
 
-        #expect(signals.externalChangeSeen)
+        #expect(signalsBeforeSyncHandler == 0)
         #expect(signals.count == 1)
     }
 }

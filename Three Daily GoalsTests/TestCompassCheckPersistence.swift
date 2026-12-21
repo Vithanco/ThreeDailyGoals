@@ -32,8 +32,6 @@ struct TestCompassCheckPersistence {
         let app = setupApp(
             isTesting: true, timeProvider: timeProvider,
             preferences: CloudPreferences(store: store, timeProvider: timeProvider))
-        // setupApp gives every test app a streak
-        app.preferences.daysOfCompassCheck = 0
 
         app.compassCheckManager.endCompassCheck(didFinishCompassCheck: true)
         app.compassCheckManager.endCompassCheck(didFinishCompassCheck: true)

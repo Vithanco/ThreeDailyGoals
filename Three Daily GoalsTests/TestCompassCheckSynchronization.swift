@@ -32,9 +32,7 @@ struct TestCompassCheckSynchronization {
     @Test
     func syncHandlerDoesNotKeepTheCompassCheckManagerAlive() {
         weak var compassCheckManager: CompassCheckManager?
-        do {
-            compassCheckManager = setupApp(isTesting: true).compassCheckManager
-        }
+        compassCheckManager = setupApp(isTesting: true).compassCheckManager
 
         #expect(compassCheckManager == nil)
     }

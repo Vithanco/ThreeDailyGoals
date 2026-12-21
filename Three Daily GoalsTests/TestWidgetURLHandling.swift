@@ -92,8 +92,7 @@ struct TestWidgetURLHandling {
         let testUUID1 = "11111111-1111-1111-1111-111111111111"
         let testUUID2 = "22222222-2222-2222-2222-222222222222"
 
-        preferences.setPriorityUUID(nr: 1, value: testUUID1)
-        preferences.setPriorityUUID(nr: 2, value: testUUID2)
+        preferences.setPriorities([("First", testUUID1), ("Second", testUUID2)])
 
         // Then: Should store and retrieve correctly
         #expect(preferences.getPriorityUUID(nr: 1) == testUUID1, "Should store and retrieve UUID 1")
@@ -108,7 +107,7 @@ struct TestWidgetURLHandling {
         let preferences = appComponents.preferences
 
         // When: Setting empty UUID
-        preferences.setPriorityUUID(nr: 1, value: "")
+        preferences.setPriorities([("First", "")])
 
         // Then: Should return empty string
         #expect(preferences.getPriorityUUID(nr: 1).isEmpty, "Should return empty string for empty UUID")
@@ -202,10 +201,7 @@ struct TestWidgetURLHandling {
         let task2UUID = "22222222-2222-2222-2222-222222222222"
 
         // When: Setting priorities (simulating updatePriorities call)
-        preferences.setPriority(nr: 1, value: "First priority")
-        preferences.setPriorityUUID(nr: 1, value: task1UUID)
-        preferences.setPriority(nr: 2, value: "Second priority")
-        preferences.setPriorityUUID(nr: 2, value: task2UUID)
+        preferences.setPriorities([("First priority", task1UUID), ("Second priority", task2UUID)])
 
         // Then: Both priorities and UUIDs should be stored
         #expect(preferences.getPriority(nr: 1) == "First priority", "Should store priority text")
