@@ -98,3 +98,7 @@ migratingTo3.3.txt
 # Claude Code local state (was previously hidden by the blanket *.json rule)
 .claude/settings.local.json
 .claude/worktrees/
+
+# macOS Finder metadata and code-coverage output from test runs
+.DS_Store
+*.profraw
