@@ -36,7 +36,7 @@ public struct CompassCheckCurrentPriorities: View {
                 Text("Slide tasks to the left to close them.")
                 Text("All non-closed tasks will be moved to open list. You can re-prioritise them later.")
                 SimpleListView(
-                    color: .priority,
+                    iconColor: .priority,
                     itemList: dataManager.list(which: .priority),
                     headers: TaskItemState.priority.subHeaders,
                     showHeaders: false,

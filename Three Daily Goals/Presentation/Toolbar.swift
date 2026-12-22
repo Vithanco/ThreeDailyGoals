@@ -20,34 +20,49 @@ public struct MainToolbarContent: ToolbarContent {
                     "Show Preferences Dialog")
             }
         }
-        ToolbarItem {
-            uiState.exportButton
-        }
-        ToolbarItem {
-            uiState.importButton
-        }
-        ToolbarItem {
-            ShowStatisticsButton(uiState: uiState, dataManager: dataManager)
-        }
+        // The Mac has these in its menu bar
+        #if os(iOS)
+            ToolbarItem {
+                uiState.exportButton
+            }
+            ToolbarItem {
+                uiState.importButton
+            }
+            ToolbarItem {
+                ShowStatisticsButton(uiState: uiState, dataManager: dataManager)
+            }
+        #endif
     }
 }
 
 public struct StandardToolbarContent: ToolbarContent {
     @Environment(DataManager.self) private var dataManager
     @Environment(CompassCheckManager.self) private var compassCheckManager
+    @Environment(UIStateManager.self) private var uiState
+    @Environment(\.usesColumnLayout) private var usesColumnLayout
 
     public var body: some ToolbarContent {
         ToolbarItem {
             SearchToolbarButton()
         }
-        ToolbarItem {
-            dataManager.undoButton
-        }
-        ToolbarItem {
-            dataManager.redoButton
-        }
-        ToolbarItem {
-            compassCheckManager.compassCheckButton
+        #if os(iOS)
+            ToolbarItem {
+                dataManager.undoButton
+            }
+            ToolbarItem {
+                dataManager.redoButton
+            }
+            ToolbarItem {
+                compassCheckManager.compassCheckButton
+            }
+        #endif
+        if usesColumnLayout {
+            ToolbarItem {
+                Button("New Task", systemImage: imgPlus) { uiState.addNewItem() }
+                    .labelStyle(.titleAndIcon)
+                    .help("Add a new task")
+                    .accessibilityIdentifier("addTaskButton")
+            }
         }
     }
 }
@@ -90,21 +105,26 @@ public struct ItemToolbarContent: ToolbarContent {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
                         .font(.body.weight(.bold))
-                        .foregroundStyle(Color.accent)
+                        .foregroundStyle(Color.primary)
                         .padding(.horizontal, 13)
                         .padding(.vertical, 4)
-                        .background(Color.accent.opacity(0.10))
+                        .background(Color.neutralFill.opacity(0.5))
                         .clipShape(.rect(cornerRadius: 8))
                         .overlay(
                             RoundedRectangle(cornerRadius: 8)
-                                .stroke(Color.accent.opacity(0.45), lineWidth: 1.5)
+                                .stroke(Color.neutral500, lineWidth: 1)
                         )
                 }
             }
         #endif
-        if item.canBeClosed {
+        if !usesColumnLayout, item.canBeClosed {
             ToolbarItem {
                 dataManager.closeButton(item: item)
+            }
+        }
+        if usesColumnLayout, item.canBeMadePriority {
+            ToolbarItem {
+                dataManager.priorityButton(item: item)
             }
         }
         if item.canBeMovedToOpen {
@@ -121,6 +141,12 @@ public struct ItemToolbarContent: ToolbarContent {
             ToolbarItem {
                 dataManager.touchWithDescriptionButton(
                     item: item, presentAlert: $showTouchAlert, description: $touchDescription)
+            }
+        }
+        if usesColumnLayout, item.canBeClosed {
+            ToolbarItem {
+                dataManager.closeButton(item: item, title: "Close Task")
+                    .labelStyle(.titleAndIcon)
             }
         }
     }

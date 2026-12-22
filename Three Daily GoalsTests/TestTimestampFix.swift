@@ -33,7 +33,6 @@ struct TestTimestampFix {
         let _ = task.url
         let _ = task.due
         let _ = task.state
-        let _ = task.color
 
         // Verify timestamp hasn't changed
         #expect(task.changed == initialTimestamp)  //, "Task selection should not update timestamp")
@@ -80,24 +79,6 @@ struct TestTimestampFix {
 
         // Verify timestamp has been updated (or is at least current if updates happened in same millisecond)
         #expect(task.changed >= initialTimestamp, "Actual changes should update timestamp or keep it current")
-    }
-
-    @Test
-    func testColorPropertyAccessDoesNotUpdateTimestamp() throws {
-        // Create a test task
-        let task = TaskItem(title: "Test Task", state: .open)
-        dataManager.addExistingTask(task)
-
-        // Record initial timestamp
-        let initialTimestamp = task.changed
-
-        // Access color property multiple times
-        let _ = task.color
-        let _ = task.color
-        let _ = task.color
-
-        // Verify timestamp hasn't changed
-        #expect(task.changed == initialTimestamp, "Accessing color property should not update timestamp")
     }
 
     @Test

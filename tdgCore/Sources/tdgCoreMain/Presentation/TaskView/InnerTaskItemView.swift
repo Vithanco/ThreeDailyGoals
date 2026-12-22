@@ -28,6 +28,7 @@ public struct InnerTaskItemView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(TimeProviderWrapper.self) private var timeProviderWrapper
     let showAttachmentImport: Bool
+    let isPlain: Bool
     @Environment(\.colorScheme) var colorScheme
     @FocusState private var isTitleFocused: Bool
     @State private var isEnhancing = false
@@ -42,7 +43,7 @@ public struct InnerTaskItemView: View {
 
     public init(
         item: TaskItem, allTags: [String], buildTag: String = "", tagDraft: Binding<String>? = nil,
-        showAttachmentImporter: Bool = false, showAttachmentImport: Bool
+        showAttachmentImporter: Bool = false, showAttachmentImport: Bool, isPlain: Bool = false
     ) {
         self.item = item
         self.allTags = allTags
@@ -50,6 +51,7 @@ public struct InnerTaskItemView: View {
         self.tagDraft = tagDraft
         self.showAttachmentImporter = showAttachmentImporter
         self.showAttachmentImport = showAttachmentImport
+        self.isPlain = isPlain
         _enhancer = State(initialValue: WebPageEnhancer())
     }
 
@@ -58,28 +60,75 @@ public struct InnerTaskItemView: View {
         tagDraft ?? $localBuildTag
     }
 
+    @ViewBuilder
     private var attachmentButton: some View {
+        let title: LocalizedStringKey = isPlain ? "Attachment" : "Add Attachment"
+        let systemImage = isPlain ? imgAdd : imgAddAttachment
         #if os(iOS)
             PhotoAttachmentMenu(
                 showPhotosPicker: $showPhotosPicker,
                 showCamera: $showCamera,
-                showFileImporter: $showAttachmentImporter
+                showFileImporter: $showAttachmentImporter,
+                title: title,
+                systemImage: systemImage
             )
         #else
             PhotoAttachmentMenu(
                 showPhotosPicker: $showPhotosPicker,
-                showFileImporter: $showAttachmentImporter
+                showFileImporter: $showAttachmentImporter,
+                title: title,
+                systemImage: systemImage
             )
         #endif
     }
 
-    public var body: some View {
+    @ViewBuilder
+    private func linkActions(_ link: URL) -> some View {
+        Button(action: {
+            Task {
+                await enhanceURL(link)
+            }
+        }) {
+            if isEnhancing {
+                ProgressView()
+                    .controlSize(.small)
+            } else {
+                Image(systemName: imgSparkles)
+                    .imageScale(.medium)
+                    .foregroundStyle(Color.neutralIcon)
+            }
+        }
+        .help("Extract title and description from webpage")
+        .accessibilityLabel("Extract title and description from webpage")
+        .disabled(isEnhancing)
+
+        Link("Open", destination: link)
+    }
+
+    @ViewBuilder
+    private var fields: some View {
+        if isPlain {
+            PlainTaskFields(
+                item: item,
+                allTags: allTags,
+                tagDraft: buildTag,
+                onDeleteAttachment: deleteAttachment,
+                onOpenCalendar: openCalendar,
+                linkActions: linkActions,
+                attachmentMenu: { attachmentButton }
+            )
+        } else {
+            card
+        }
+    }
+
+    private var card: some View {
         VStack(alignment: .leading, spacing: 16) {
             // Header section
             HStack {
-                StateView(state: item.state)
+                item.state.section.asText
 
-                Text("Task").font(.title).foregroundStyle(item.color)
+                Text("Task").font(.title)
 
                 // Energy-Effort Matrix quadrant selector
                 EnergyEffortQuadrantSelector(task: item)
@@ -123,26 +172,7 @@ public struct InnerTaskItemView: View {
                             .frame(minHeight: 30)
 
                         if let link = URL(string: item.url), !item.url.isEmpty {
-                            // Enhance button
-                            Button(action: {
-                                Task {
-                                    await enhanceURL(link)
-                                }
-                            }) {
-                                if isEnhancing {
-                                    ProgressView()
-                                        .controlSize(.small)
-                                } else {
-                                    Image(systemName: imgSparkles)
-                                        .imageScale(.medium)
-                                        .foregroundStyle(.yellow)
-                                }
-                            }
-                            .help("Extract title and description from webpage")
-                            .disabled(isEnhancing)
-
-                            Link("Open", destination: link)
-                                .foregroundStyle(item.color)
+                            linkActions(link)
                         }
                     }
                 } label: {
@@ -163,7 +193,7 @@ public struct InnerTaskItemView: View {
                         Button(action: openCalendar) {
                             HStack {
                                 Image(systemName: imgCalendarBadgePlus)
-                                    .foregroundStyle(.green)
+                                    .foregroundStyle(Color.neutralIcon)
                                 Text("View in Calendar")
                             }
                         }
@@ -223,23 +253,7 @@ public struct InnerTaskItemView: View {
                             })
                     }
                     ScrollView {
-                        FlowLayout(spacing: 8, runSpacing: 8) {
-                            ForEach(allTags.sorted(), id: \.self) { text in
-                                let isTag = item.tags.contains(text)
-                                TagView(
-                                    text: text,
-                                    isSelected: isTag,
-                                    accentColor: item.color,
-                                    onTap: {
-                                        if isTag {
-                                            item.tags.removeAll { $0 == text }
-                                        } else {
-                                            item.tags.append(text)
-                                        }
-                                    }
-                                )
-                            }
-                        }
+                        TagToggles(item: item, tags: allTags.sorted())
                     }
                     .frame(maxHeight: 120)
                 }
@@ -251,7 +265,7 @@ public struct InnerTaskItemView: View {
         .padding(20)
         .background(
             RoundedRectangle(cornerRadius: 16)
-                .fill(colorScheme == .dark ? Color.neutral800 : Color.neutral50)
+                .fill(Color.cardFill)
                 .shadow(
                     color: colorScheme == .dark ? .black.opacity(0.3) : .black.opacity(0.08),
                     radius: colorScheme == .dark ? 8 : 6,
@@ -261,12 +275,12 @@ public struct InnerTaskItemView: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 16)
-                .stroke(
-                    colorScheme == .dark ? Color.neutral700 : Color.neutral200,
-                    lineWidth: 1
-                )
+                .stroke(Color.cardBorder, lineWidth: 1)
         )
+    }
 
+    public var body: some View {
+        fields
         .fileImporter(
             isPresented: $showAttachmentImporter,
             allowedContentTypes: [.item],  // anything
@@ -471,113 +485,29 @@ public struct InnerTaskItemView: View {
 /// Shows current quadrant and allows clicking to change it
 struct EnergyEffortQuadrantSelector: View {
     @Bindable var task: TaskItem
+    var showsName = false
     @State private var showQuadrantPicker = false
 
-    private var activeQuadrant: EnergyEffortQuadrant? {
-        EnergyEffortQuadrant.from(task: task)
-    }
-
-    private var hasCompleteMatrixTags: Bool {
-        task.hasCompleteEnergyEffortTags
-    }
-
     var body: some View {
+        let quadrant = EnergyEffortQuadrant.from(task: task)
+
         Button(action: {
             showQuadrantPicker = true
         }) {
-            // Reuse the same pattern as TaskAsLine
-            QuadrantIndicatorView(
-                activeQuadrant: activeQuadrant,
-                hasCompleteTags: hasCompleteMatrixTags,
-                size: 20
-            )
+            HStack {
+                EnergyEffortGrid(quadrant: quadrant)
+                if showsName {
+                    Text(quadrant?.name ?? "Not sorted yet")
+                        .foregroundStyle(quadrant == nil ? Color.secondary : Color.primary)
+                }
+            }
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .help("Click to set Energy-Effort Matrix quadrant")
         .popover(isPresented: $showQuadrantPicker) {
             QuadrantPickerView(task: task, isPresented: $showQuadrantPicker)
         }
-    }
-}
-
-/// Quadrant indicator matching TaskAsLine's EnergyEffortQuadrantIndicator
-private struct QuadrantIndicatorView: View {
-    let activeQuadrant: EnergyEffortQuadrant?
-    let hasCompleteTags: Bool
-    let size: CGFloat
-
-    private var quadrantSize: CGFloat {
-        (size - 2) / 2  // Subtract 2 for the 1pt gaps between squares
-    }
-
-    var body: some View {
-        VStack(spacing: 1) {
-            // Top row: big tasks (high-energy -> low-energy)
-            HStack(spacing: 1) {
-                // Top-Left: highEnergyBigTask (high-energy, big-task)
-                QuadrantSquare(
-                    quadrant: .highEnergyBigTask,
-                    isActive: activeQuadrant == .highEnergyBigTask,
-                    hasCompleteTags: hasCompleteTags,
-                    size: quadrantSize
-                )
-
-                // Top-Right: lowEnergyBigTask (low-energy, big-task)
-                QuadrantSquare(
-                    quadrant: .lowEnergyBigTask,
-                    isActive: activeQuadrant == .lowEnergyBigTask,
-                    hasCompleteTags: hasCompleteTags,
-                    size: quadrantSize
-                )
-            }
-
-            // Bottom row: small tasks (high-energy -> low-energy)
-            HStack(spacing: 1) {
-                // Bottom-Left: highEnergySmallTask (high-energy, small-task)
-                QuadrantSquare(
-                    quadrant: .highEnergySmallTask,
-                    isActive: activeQuadrant == .highEnergySmallTask,
-                    hasCompleteTags: hasCompleteTags,
-                    size: quadrantSize
-                )
-
-                // Bottom-Right: lowEnergySmallTask (low-energy, small-task)
-                QuadrantSquare(
-                    quadrant: .lowEnergySmallTask,
-                    isActive: activeQuadrant == .lowEnergySmallTask,
-                    hasCompleteTags: hasCompleteTags,
-                    size: quadrantSize
-                )
-            }
-        }
-        .frame(width: size, height: size)
-    }
-}
-
-/// Single square in the 2x2 quadrant grid
-private struct QuadrantSquare: View {
-    let quadrant: EnergyEffortQuadrant
-    let isActive: Bool
-    let hasCompleteTags: Bool
-    let size: CGFloat
-
-    private var fillColor: Color {
-        if !hasCompleteTags {
-            // If task doesn't have complete tags, all quadrants are gray
-            return Color.gray.opacity(0.2)
-        } else if isActive {
-            // Active quadrant shows its designated color
-            return quadrant.color
-        } else {
-            // Inactive quadrants are grayed out
-            return Color.gray.opacity(0.2)
-        }
-    }
-
-    var body: some View {
-        Rectangle()
-            .fill(fillColor)
-            .frame(width: size, height: size)
     }
 }
 
@@ -709,22 +639,21 @@ private struct QuadrantButton: View {
             VStack(spacing: 4) {
                 Image(systemName: quadrant.icon)
                     .font(.title2)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(isSelected ? Color.onSelected : Color.neutralIcon)
+                    // VoiceOver reads the Easy Wins checkmark as "selected"
+                    .accessibilityHidden(true)
                 Text(quadrant.name)
                     .font(.caption)
                     .fontWeight(.medium)
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(isSelected ? Color.onSelected : Color.primary)
             }
             .frame(width: size, height: size)
-            .background(quadrant.color.opacity(0.8))
-            .overlay(
-                RoundedRectangle(cornerRadius: 4)
-                    .stroke(isSelected ? Color.white : Color.clear, lineWidth: 3)
-            )
+            .background(isSelected ? Color.selectedFill : Color.neutralFill)
             .clipShape(.rect(cornerRadius: 4))
         }
         .buttonStyle(.plain)
         .help(quadrant.description)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

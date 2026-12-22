@@ -12,16 +12,16 @@ struct LinkToTask: View {
     @Environment(UIStateManager.self) private var uiState
     @Environment(\.usesColumnLayout) private var usesColumnLayout
     @Bindable var item: TaskItem
-    let list: TaskItemState
 
     var body: some View {
         if usesColumnLayout {
             Button(action: {
-                uiState.select(which: list, item: item)
+                uiState.select(which: item.state, item: item)
             }) {
-                TaskAsLine(item: item)
+                TaskAsLine(item: item, isOpenInDetails: uiState.selectedItem == item)
             }
             .buttonStyle(PlainButtonStyle())
+            .accessibilityAddTraits(uiState.selectedItem == item ? .isSelected : [])
             .accessibilityIdentifier("linkToTask" + item.title)
         } else {
             NavigationLink(value: CompactDestination.task(item)) {
@@ -31,11 +31,3 @@ struct LinkToTask: View {
         }
     }
 }
-
-//#Preview {
-//
-//    LinkToTask(item: model.dataManager.items.first ?? TaskItem(), list: .open)
-//        .environment(UIStateManager.testManager())
-//        .environment(DataManager.testManager())
-//        .environment(dummyPreferences())
-//}

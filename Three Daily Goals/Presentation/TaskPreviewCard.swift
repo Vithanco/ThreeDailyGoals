@@ -112,25 +112,25 @@ struct TaskPreviewCard: View {
                 tint: item.state.color
             )
             if let q = quadrant {
-                chip(icon: q.icon, text: q.name, tint: q.color)
+                chip(icon: q.icon, text: q.name, tint: .neutralIcon)
             }
             if let due = item.due {
                 chip(
                     icon: imgPendingResponse,
                     text: timeProviderWrapper.timeProvider.timeRemaining(for: due),
-                    tint: isDueUrgent(due) ? Color.dueSoon : Color.secondary
+                    tint: isDueUrgent(due) ? .dueSoon : .neutralIcon,
+                    textColor: isDueUrgent(due) ? .dueSoon : .primary
                 )
             }
         }
     }
 
-    private func chip(icon: String, text: String, tint: Color) -> some View {
+    private func chip(icon: String, text: String, tint: Color, textColor: Color = .primary) -> some View {
         HStack(spacing: 4) {
-            Image(systemName: icon).imageScale(.small)
-            Text(text)
+            Image(systemName: icon).imageScale(.small).foregroundStyle(tint)
+            Text(text).foregroundStyle(textColor)
         }
         .font(.caption)
-        .foregroundStyle(tint)
         .padding(.horizontal, 7)
         .padding(.vertical, 3)
         .background(tint.opacity(0.15))
@@ -144,10 +144,10 @@ struct TaskPreviewCard: View {
             ForEach(tags, id: \.self) { tag in
                 Text(tag)
                     .font(.caption)
-                    .foregroundStyle(Color.accent)
+                    .foregroundStyle(.primary)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(Color.accent.opacity(0.12))
+                    .background(Color.neutralFill)
                     .clipShape(.rect(cornerRadius: 4))
             }
         }
@@ -219,15 +219,14 @@ struct TaskPreviewCard: View {
     /// Tags the preview should display — excludes the Energy-Effort matrix tags,
     /// because the quadrant chip already conveys that information.
     static func visibleTags(for item: TaskItem) -> [String] {
-        let matrixTags: Set<String> = ["high-energy", "low-energy", "big-task", "small-task"]
-        return item.tags.filter { !matrixTags.contains($0) }
+        item.tags.filter { !EnergyEffortQuadrant.allTags.contains($0) }
     }
 
     /// Returns up to `limit` of the task's most recent comments, newest first.
     static func recentActivity(for item: TaskItem, limit: Int) -> [Comment] {
         let comments = item.comments ?? []
         return comments
-            .sorted { $0.created > $1.created }
+            .sorted()
             .prefix(limit)
             .map { $0 }
     }

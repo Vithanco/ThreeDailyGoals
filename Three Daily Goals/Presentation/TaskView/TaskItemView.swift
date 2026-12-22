@@ -13,7 +13,7 @@ struct TaskItemView: View {
     @Environment(CloudPreferences.self) private var preferences
     @Environment(DataManager.self) private var dataManager
     @Environment(UIStateManager.self) private var uiState
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.usesColumnLayout) private var usesColumnLayout
     @Bindable var item: TaskItem
 
     private var tagDraft: Binding<String> {
@@ -23,63 +23,32 @@ struct TaskItemView: View {
         )
     }
 
+    private var fields: some View {
+        InnerTaskItemView(
+            item: item,
+            allTags: dataManager.activeTags.asArray,
+            tagDraft: tagDraft,
+            showAttachmentImport: true,
+            isPlain: usesColumnLayout
+        )
+    }
+
     var body: some View {
         ScrollView {
-            Group {
-                #if os(iOS)
-                    // iOS: Stacked vertical layout for narrow screens
-                    VStack(spacing: 20) {
-                        // Main task content with enhanced card styling
-                        InnerTaskItemView(
-                            item: item,
-                            allTags: dataManager.activeTags.asArray,
-                            tagDraft: tagDraft,
-                            showAttachmentImport: true
-                        )
-
-                        // History section
-                        AllCommentsView(item: item)
-                    }
-                #else
-                    // macOS: Responsive layout using ViewThatFits
-                    ViewThatFits {
-                        // Try side-by-side layout first
-                        HStack(alignment: .top, spacing: 20) {
-                            // Main task content with enhanced card styling
-                            InnerTaskItemView(
-                                item: item,
-                                allTags: dataManager.activeTags.asArray,
-                                tagDraft: tagDraft,
-                                showAttachmentImport: true
-                            )
-                            .frame(maxWidth: .infinity)
-
-                            // History section
-                            AllCommentsView(item: item)
-                                .frame(maxWidth: .infinity)
-                        }
-
-                        // Fallback to stacked layout if side-by-side doesn't fit
-                        VStack(spacing: 20) {
-                            // Main task content with enhanced card styling
-                            InnerTaskItemView(
-                                item: item,
-                                allTags: dataManager.allTags.asArray,
-                                tagDraft: tagDraft,
-                                showAttachmentImport: true
-                            )
-                            .frame(maxWidth: .infinity)
-
-                            // History section
-                            AllCommentsView(item: item)
-                                .frame(maxWidth: .infinity)
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-                #endif
+            if usesColumnLayout {
+                fields
+                .frame(maxWidth: 640)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 32)
+                .padding(.vertical, 20)
+            } else {
+                VStack(spacing: 20) {
+                    fields
+                    AllCommentsView(item: item)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
         }
         .itemToolbar(item: item)
         .onAppear {

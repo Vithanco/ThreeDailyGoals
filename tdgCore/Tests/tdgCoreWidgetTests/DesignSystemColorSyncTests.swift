@@ -36,26 +36,25 @@ struct DesignSystemColorSyncTests {
         Token(cssName: "color-neutral-700", color: .neutral700),
         Token(cssName: "color-neutral-800", color: .neutral800),
         Token(cssName: "color-state-priority", color: .priority),
-        Token(cssName: "color-state-open", color: .open),
-        Token(cssName: "color-state-pending", color: .pendingResponse),
+        Token(cssName: "color-on-priority", color: .onPriority),
         Token(cssName: "color-state-closed", color: .closed),
-        Token(cssName: "color-state-dead", color: .dead),
         Token(cssName: "color-state-due-soon", color: .dueSoon),
         Token(cssName: "color-list-bg-priority", color: .listBgPriority),
-        Token(cssName: "color-list-bg-open", color: .listBgOpen),
-        Token(cssName: "color-list-bg-pending", color: .listBgPending),
-        Token(cssName: "color-list-bg-closed", color: .listBgClosed),
-        Token(cssName: "color-list-bg-dead", color: .listBgDead),
-        Token(cssName: "color-eem-deep-work", color: .eemDeepWork),
-        Token(cssName: "color-eem-steady-progress", color: .eemSteadyProgress),
-        Token(cssName: "color-eem-sprint-tasks", color: .eemSprintTasks),
-        Token(cssName: "color-eem-easy-wins", color: .eemEasyWins),
+        Token(cssName: "color-list-border-priority", color: .listBorderPriority),
+        Token(cssName: "color-neutral-icon", color: .neutralIcon),
+        Token(cssName: "color-neutral-fill", color: .neutralFill),
+        Token(cssName: "color-selected", color: .selectedFill),
+        Token(cssName: "color-on-selected", color: .onSelected),
+        Token(cssName: "bg-card", color: .cardFill),
+        Token(cssName: "border-subtle", color: .cardBorder),
+        Token(cssName: "bg-row-open", color: .openTaskFill),
+        Token(cssName: "grid-row-open", color: .openTaskEmptySquare),
     ]
 
     @Test(arguments: tokens)
     func lightAppearanceMatchesCSS(token: Token) throws {
         let css = try DesignSystemCSS.load()
-        let expected = try #require(css.light[token.cssName], "--\(token.cssName) missing from colors_and_type.css")
+        let expected = try #require(css.hex(token.cssName, dark: false), "--\(token.cssName) missing from colors_and_type.css")
         #expect(token.color.hexString(dark: false) == expected)
     }
 
@@ -63,7 +62,7 @@ struct DesignSystemColorSyncTests {
     func darkAppearanceMatchesCSS(token: Token) throws {
         let css = try DesignSystemCSS.load()
         let expected = try #require(
-            css.dark[token.cssName] ?? css.light[token.cssName],
+            css.hex(token.cssName, dark: true),
             "--\(token.cssName) missing from colors_and_type.css")
         #expect(token.color.hexString(dark: true) == expected)
     }
@@ -72,6 +71,12 @@ struct DesignSystemColorSyncTests {
 private struct DesignSystemCSS {
     let light: [String: String]
     let dark: [String: String]
+
+    func hex(_ name: String, dark isDark: Bool) -> String? {
+        guard let value = (isDark ? dark[name] : nil) ?? light[name] else { return nil }
+        guard let reference = value.wholeMatch(of: /VAR\(--([A-Z0-9-]+)\)/) else { return value }
+        return hex(reference.1.lowercased(), dark: isDark)
+    }
 
     static func load() throws -> DesignSystemCSS {
         let repoRoot = URL(fileURLWithPath: #filePath)
@@ -87,13 +92,13 @@ private struct DesignSystemCSS {
         guard let mediaStart = css.range(of: "@media (prefers-color-scheme: dark)"),
             let darkBlock = bracedBlock(in: css, from: mediaStart.upperBound)
         else {
-            return DesignSystemCSS(light: hexVariables(in: css), dark: [:])
+            return DesignSystemCSS(light: colorVariables(in: css), dark: [:])
         }
         var lightCSS = css
         lightCSS.removeSubrange(mediaStart.lowerBound..<darkBlock.upperBound)
         return DesignSystemCSS(
-            light: hexVariables(in: lightCSS),
-            dark: hexVariables(in: String(css[darkBlock])))
+            light: colorVariables(in: lightCSS),
+            dark: colorVariables(in: String(css[darkBlock])))
     }
 
     private static func bracedBlock(in text: String, from start: String.Index) -> Range<String.Index>? {
@@ -113,8 +118,8 @@ private struct DesignSystemCSS {
         return nil
     }
 
-    private static func hexVariables(in text: String) -> [String: String] {
-        let pattern = /--([a-z0-9-]+):\s*(#[0-9A-Fa-f]{6})\b/
+    private static func colorVariables(in text: String) -> [String: String] {
+        let pattern = /--([a-z0-9-]+):\s*(#[0-9A-Fa-f]{6}\b|var\(--[a-z0-9-]+\))/
         var result: [String: String] = [:]
         for match in text.matches(of: pattern) {
             result[String(match.1)] = String(match.2).uppercased()

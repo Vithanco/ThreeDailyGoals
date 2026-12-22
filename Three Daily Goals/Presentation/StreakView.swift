@@ -29,7 +29,7 @@ struct StreakView: View {
             }
 
             Image(systemName: preferences.didCompassCheckToday ? imgCompassCheckDone : imgCompassCheckPending)
-                .foregroundStyle(preferences.didCompassCheckToday ? Color.closed : Color.open)
+                .foregroundStyle(preferences.didCompassCheckToday ? Color.closed : Color.neutralIcon)
                 .font(.body.weight(.medium))
                 .frame(width: 24, height: 24)
         }
@@ -38,18 +38,7 @@ struct StreakView: View {
 }
 
 struct FullStreakView: View {
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.hasShortHeight) private var hasShortHeight
-
-    // Adaptive background color for streak view
-    private var streakBackground: Color {
-        colorScheme == .dark ? Color.neutral800 : Color.neutral50
-    }
-
-    // Adaptive border color for streak view
-    private var streakBorder: Color {
-        colorScheme == .dark ? Color.neutral700 : Color.neutral200
-    }
 
     var body: some View {
         GroupBox {
@@ -69,25 +58,80 @@ struct FullStreakView: View {
                 }
             }
         }
-        .background(streakBackground)
+        .background(Color.cardFill)
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .overlay(
             RoundedRectangle(cornerRadius: 8)
-                .stroke(streakBorder, lineWidth: 0.5)
+                .stroke(Color.cardBorder, lineWidth: 0.5)
         )
         .shadow(color: .black.opacity(0.02), radius: 1, x: 0, y: 1)
     }
 }
 
+struct SidebarStreakView: View {
+    @Environment(CloudPreferences.self) private var preferences
+
+    private var streakText: LocalizedStringKey {
+        guard preferences.isStreakActive else { return "Compass Check" }
+        let days = preferences.daysOfCompassCheck
+        return days == 0 ? "No streak yet" : "^[\(days) day](inflect: true) in a row"
+    }
+
+    private var streakIcon: String {
+        preferences.isStreakActive ? imgStreakActive : imgCompassCheck
+    }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: ColumnRow.spacing) {
+                Image(systemName: streakIcon)
+                    .foregroundStyle(
+                        preferences.isStreakActive && preferences.daysOfCompassCheck > 0
+                            ? Color.priority : Color.neutralIcon
+                    )
+                    .frame(width: ColumnRow.iconWidth)
+                    .accessibilityHidden(true)
+                Text(streakText)
+                Spacer()
+                if preferences.didCompassCheckToday {
+                    Label("Checked", systemImage: imgCompassCheckDone)
+                        .labelStyle(CheckedLabelStyle())
+                        .help("Today's Compass Check is done")
+                }
+            }
+            .columnRow()
+            .popoverTip(StreakTip())
+
+            if !preferences.didCompassCheckToday {
+                StartCompassCheckButton(title: "Start Compass Check", iconOnly: false)
+                    #if os(macOS)
+                        .popoverTip(CompassCheckTip())
+                    #endif
+            }
+        }
+    }
+}
+
+private struct CheckedLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 6) {
+            configuration.icon.foregroundStyle(Color.closed)
+            configuration.title.foregroundStyle(Color.secondary)
+        }
+    }
+}
+
 private struct StartCompassCheckButton: View {
     @Environment(CompassCheckManager.self) private var compassCheckManager
+    @Environment(CloudPreferences.self) private var preferences
+    var title = "Start Compass Check Now"
     let iconOnly: Bool
 
     var body: some View {
         Button(action: { compassCheckManager.startCompassCheckNow() }) {
             StreakBoxButtonLabel(
-                title: "Start Compass Check Now", systemImage: imgCompassCheck, color: Color.priority,
-                iconOnly: iconOnly
+                title: title, systemImage: imgCompassCheck,
+                isProminent: !preferences.didCompassCheckToday, iconOnly: iconOnly
             )
             .help("Start Compass Check now")
         }
@@ -101,7 +145,7 @@ private struct NewTaskButton: View {
 
     var body: some View {
         Button(action: { uiState.addNewItem() }) {
-            StreakBoxButtonLabel(title: "New Task", systemImage: imgPlus, color: Color.open, iconOnly: iconOnly)
+            StreakBoxButtonLabel(title: "New Task", systemImage: imgPlus, isProminent: false, iconOnly: iconOnly)
                 .help("Add a new task")
         }
         .buttonStyle(.plain)
@@ -112,8 +156,19 @@ private struct NewTaskButton: View {
 private struct StreakBoxButtonLabel: View {
     let title: String
     let systemImage: String
-    let color: Color
+    let isProminent: Bool
     let iconOnly: Bool
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var background: Color {
+        if isProminent { return .priority }
+        return colorScheme == .dark ? .neutral800 : .white
+    }
+
+    private var border: Color {
+        if isProminent { return .clear }
+        return colorScheme == .dark ? .neutral500 : .neutral600
+    }
 
     var body: some View {
         Group {
@@ -123,12 +178,13 @@ private struct StreakBoxButtonLabel: View {
                 Label(title, systemImage: systemImage).frame(maxWidth: .infinity)
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(isProminent ? Color.onPriority : Color.primary)
         .font(.subheadline.weight(.medium))
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
-        .background(color)
-        .clipShape(.rect(cornerRadius: 6))
+        .background(background, in: .rect(cornerRadius: 6))
+        .overlay(RoundedRectangle(cornerRadius: 6).stroke(border, lineWidth: 1))
+        .contentShape(.rect(cornerRadius: 6))
     }
 }
 

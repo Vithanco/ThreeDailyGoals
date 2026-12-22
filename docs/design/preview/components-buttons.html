@@ -9,23 +9,16 @@
   .section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #aaa; margin-bottom: 8px; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
-  /* Primary CTA — brand accent owns the only solid-orange button */
+  /* Primary CTA — website and marketing */
   .btn-primary { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; background: #EA580C; color: #fff; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; }
   .btn-primary:hover { background: #D04E0A; }
 
   /* Plain button */
   .btn-plain { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: #F5F5F5; color: #333; border: 1px solid #E0E0E0; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; }
 
-  /* Priority button — secondary, tinted in the priority token (#E8900A orange),
-     so it reads as the star action without competing with the brand CTA */
-  .btn-compass { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; background: rgba(232,144,10,0.13); color: #8C5500; border: 1px solid rgba(232,144,10,0.5); border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; }
-  .btn-compass:hover { background: rgba(232,144,10,0.2); }
+  /* App: the only solid button, until today's Compass Check is done */
+  .btn-compass { display: inline-flex; padding: 8px 16px; background: var(--color-state-priority); color: var(--color-on-priority); border: none; border-radius: 6px; font-size: 14px; font-weight: 600; }
 
-  /* Tags — ONE shape (rounded rect, radius 5), ONE color family, TWO states.
-     Pills (radius 20) are reserved for buttons; tags never use them. */
-  .tag { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 4px; font-size: 12px; font-weight: 500; cursor: pointer; }
-  .tag-default  { background: rgba(234,88,12,0.09); color: #B4500F; border: 1px solid rgba(234,88,12,0.28); }
-  .tag-selected { background: #EA580C; color: #fff; border: 1px solid #EA580C; font-weight: 600; }
   .caption { font-size: 11px; color: #999; margin: 2px 0 6px; }
 
   /* Nav item selected */
@@ -40,8 +33,8 @@
   <div>
     <div class="section-title">Buttons</div>
     <div class="row">
-      <button class="btn-primary">⊕ Start Compass Check</button>
-      <button class="btn-compass">★ Set as Priority</button>
+      <button class="btn-primary">Get the App (website)</button>
+      <button class="btn-compass">Start Compass Check (app)</button>
       <button class="btn-plain">✕ Dismiss</button>
     </div>
   </div>
@@ -59,17 +52,17 @@
     <div class="section-title">Tags &amp; Filters</div>
     <div class="caption">Default &mdash; resting state for any label or filter chip</div>
     <div class="row">
-      <span class="tag tag-default">support</span>
-      <span class="tag tag-default">productivity</span>
-      <span class="tag tag-default">high-energy</span>
-      <span class="tag tag-default">low-energy</span>
-      <span class="tag tag-default">small-task</span>
+      <span class="tdg-tag">support</span>
+      <span class="tdg-tag">productivity</span>
+      <span class="tdg-tag">high-energy</span>
+      <span class="tdg-tag">low-energy</span>
+      <span class="tdg-tag">small-task</span>
     </div>
-    <div class="caption" style="margin-top:14px;">Selected &mdash; the active filter, or a label being applied. Solid brand orange (never blue)</div>
+    <div class="caption" style="margin-top:14px;">Selected &mdash; the active filter, or a label being applied. Dark grey, reversed in dark mode</div>
     <div class="row">
-      <span class="tag tag-selected">big-task</span>
-      <span class="tag tag-selected">high-energy</span>
-      <span class="tag tag-selected">low-energy</span>
+      <span class="tdg-tag selected">big-task</span>
+      <span class="tdg-tag selected">high-energy</span>
+      <span class="tdg-tag selected">low-energy</span>
     </div>
   </div>
 

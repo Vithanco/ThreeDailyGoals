@@ -172,9 +172,7 @@ public final class CompassCheckManager {
     // MARK: - Compass Check Logic
 
     var dueDateSoon: [TaskItem] {
-        let due = timeProvider.getDate(inDays: 3)
-        let open = self.dataManager.allTasks.filter({ $0.isActive }).filter({ $0.dueUntil(date: due) })
-        return open.sorted()
+        dataManager.allTasks.filter { $0.isActive && $0.isDueSoon(timeProvider: timeProvider) }.sorted()
     }
 
     func moveAllPrioritiesToOpen() {

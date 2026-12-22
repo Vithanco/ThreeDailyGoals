@@ -57,11 +57,18 @@ import tdgCoreWidget
         @Binding var showPhotosPicker: Bool
         @Binding var showCamera: Bool
         @Binding var showFileImporter: Bool
+        let title: LocalizedStringKey
+        let systemImage: String
 
-        public init(showPhotosPicker: Binding<Bool>, showCamera: Binding<Bool>, showFileImporter: Binding<Bool>) {
+        public init(
+            showPhotosPicker: Binding<Bool>, showCamera: Binding<Bool>, showFileImporter: Binding<Bool>,
+            title: LocalizedStringKey, systemImage: String
+        ) {
             self._showPhotosPicker = showPhotosPicker
             self._showCamera = showCamera
             self._showFileImporter = showFileImporter
+            self.title = title
+            self.systemImage = systemImage
         }
 
         public var body: some View {
@@ -84,7 +91,7 @@ import tdgCoreWidget
                     Label("Attach File", systemImage: imgAttachment)
                 }
             } label: {
-                Label("Add Attachment", systemImage: imgAddAttachment)
+                Label(title, systemImage: systemImage)
             }
             .accessibilityIdentifier("addAttachmentMenu")
             .help("Add photo or file attachment to this task")
@@ -96,10 +103,17 @@ import tdgCoreWidget
     public struct PhotoAttachmentMenu: View {
         @Binding var showPhotosPicker: Bool
         @Binding var showFileImporter: Bool
+        let title: LocalizedStringKey
+        let systemImage: String
 
-        public init(showPhotosPicker: Binding<Bool>, showFileImporter: Binding<Bool>) {
+        public init(
+            showPhotosPicker: Binding<Bool>, showFileImporter: Binding<Bool>,
+            title: LocalizedStringKey, systemImage: String
+        ) {
             self._showPhotosPicker = showPhotosPicker
             self._showFileImporter = showFileImporter
+            self.title = title
+            self.systemImage = systemImage
         }
 
         public var body: some View {
@@ -116,7 +130,7 @@ import tdgCoreWidget
                     Label("Attach File", systemImage: imgAttachment)
                 }
             } label: {
-                Label("Add Attachment", systemImage: imgAddAttachment)
+                Label(title, systemImage: systemImage)
             }
             .accessibilityIdentifier("addAttachmentMenu")
             .help("Add photo or file attachment to this task")

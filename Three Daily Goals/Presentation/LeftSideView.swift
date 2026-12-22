@@ -11,38 +11,30 @@ import tdgCoreMain
 
 struct LeftSideView: View {
     @Environment(DataManager.self) private var dataManager
-    @Environment(CloudPreferences.self) private var preferences
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.usesColumnLayout) private var usesColumnLayout
 
     @Query(sort: \TaskItem.changed) private var allTasks: [TaskItem]
-    @State private var selectedTags: [String] = []  // <-- State property for TagFilterView
-
-    // You can replace this with your dynamic tags source
-    private var allAvailableTags: [String] {
-        // Example: collect all tags present in your tasks dynamically
-        Set(
-            allTasks.flatMap { task in
-                #if swift(>=5.9)
-                    task.tags
-                #else
-                    // If using new schema, may be something like task.allTagsString.split(separator: ",")
-                    task._tags
-                #endif
-            }
-        ).sorted()
-    }
+    @State private var goalsHeight: CGFloat?
+    private var minGoalsHeight: CGFloat { usesColumnLayout ? 72 : 145 }
 
     private var priorityTasks: [TaskItem] {
         allTasks.filter { $0.state == .priority }
     }
 
     var body: some View {
+        let goals = priorityTasks
+
         VStack(spacing: 0) {
             // Streak view for both iOS and macOS (moved above Today's Goals)
-            FullStreakView().frame(maxWidth: .infinity, alignment: .center)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
+            if usesColumnLayout {
+                SidebarStreakView()
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 12)
+            } else {
+                FullStreakView().frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+            }
 
             #if os(iOS)
                 if usesColumnLayout {
@@ -64,15 +56,23 @@ struct LeftSideView: View {
                 }
             #endif
 
-            // Priority list (main content area) - removed background styling
             SimpleListView(
-                color: .priority,
-                itemList: priorityTasks,
+                iconColor: .priority,
+                itemList: goals,
                 headers: TaskItemState.priority.subHeaders,
                 showHeaders: false,
                 section: TaskItemState.priority.section,
-                id: TaskItemState.priority.getListAccessibilityIdentifier
+                id: TaskItemState.priority.getListAccessibilityIdentifier,
+                emptyText: LocalizedStringKey(TodaysGoalsHint.empty),
+                hint: usesColumnLayout ? TodaysGoalsHint.text(forGoals: goals.count) : nil,
+                onContentHeightChange: { goalsHeight = $0 }
             )
+            .frame(minHeight: minGoalsHeight, maxHeight: goalsHeight.map { max($0, minGoalsHeight) } ?? .infinity)
+            .background(Color.listBgPriority)
+            .clipShape(.rect(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.listBorderPriority, lineWidth: 1))
+            .padding(.horizontal, usesColumnLayout ? 12 : 8)
+            .layoutPriority(1)
             .dropDestination(for: String.self) { items, _ in
                 Task { @MainActor in
                     withAnimation {
@@ -85,40 +85,37 @@ struct LeftSideView: View {
                 }
                 return true
             }
-            .frame(minHeight: 145, maxHeight: .infinity)
 
-            Spacer()
-
-            let paddingVertical = usesColumnLayout ? 16.0 : 4.0
-
-            // List selector section
-            VStack(spacing: 8) {
-                // Section header
-                HStack {
+            if usesColumnLayout {
+                VStack(spacing: 2) {
+                    listLinks
+                }
+                .padding(12)
+                Spacer(minLength: 0)
+            } else {
+                Spacer()
+                VStack(spacing: 8) {
                     Text("Lists")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                         .textCase(.uppercase)
                         .tracking(0.5)
-                    Spacer()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    listLinks
                 }
-
-                // List items
-                VStack(spacing: 8) {
-                    LinkToList(whichList: .open)
-                    LinkToList(whichList: .pendingResponse)
-                    LinkToList(whichList: .closed)
-                    LinkToList(whichList: .dead)
-                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 4)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, paddingVertical)
-            //   .background(preferences.isProductionEnvironment ? Color.clear : Color.yellow.opacity(0.3))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        #if os(macOS)
-            .frame(minWidth: 350, idealWidth: 500, maxWidth: 1000)  // Ensure minimum width for comfortable reading
-        #endif
+    }
+
+    @ViewBuilder
+    private var listLinks: some View {
+        LinkToList(whichList: .open)
+        LinkToList(whichList: .pendingResponse)
+        LinkToList(whichList: .closed)
+        LinkToList(whichList: .dead)
     }
 }
 

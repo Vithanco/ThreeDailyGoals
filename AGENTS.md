@@ -8,7 +8,7 @@ Three Daily Goals is a productivity iOS/macOS application built with SwiftUI and
 
 ## Design System
 
-`docs/design/` is the source of truth for every visual rule: colours, tokens, tag chips, icon meanings, voice and tone. Start with its `README.md`, which says which files are binding (`README.md`, `colors_and_type.css`, `preview/`) and which are proposals or reference mocks. It is also an agent skill, linked from `.agents/skills/three-daily-goals-design`.
+`docs/design/` is the source of truth for every visual rule: colours, tokens, window layout, tag chips, icon meanings, voice and tone. Start with its `README.md`, which says which files are binding (`README.md`, `colors_and_type.css`, `preview/`) and which are proposals or reference mocks. It is also an agent skill, linked from `.agents/skills/three-daily-goals-design`.
 
 - **Visual changes start in the design system**, then get applied to Swift in the same PR (title prefix `[Design]`). Layout fixes that already follow the rules don't touch it.
 - The Swift mirrors are `ColorRelated.swift`, `IconsRelated.swift` and `TagView.swift`. `DesignSystemColorSyncTests` fails when the CSS colour tokens and `ColorRelated.swift` disagree.
@@ -582,6 +582,6 @@ This project follows modern SwiftUI conventions and best practices. When writing
 
 Colour values come from the design system (`docs/design/colors_and_type.css`); change them there first, then in `ColorRelated.swift`.
 
-When using custom color extensions (like `Color.open`, `Color.priority`, `Color.closed`):
+When using custom color extensions (like `Color.priority`, `Color.closed`, `Color.neutralIcon`):
 - Wrap in `Color` type when used with `.foregroundStyle()` to avoid compilation errors
-- Example: `.foregroundStyle(Color.open)` not `.foregroundStyle(.open)`
+- Example: `.foregroundStyle(Color.priority)` not `.foregroundStyle(.priority)`

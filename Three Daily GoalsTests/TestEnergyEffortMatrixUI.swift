@@ -192,13 +192,8 @@ struct TestEnergyEffortMatrixUI {
 
         // Test the EnergyEffortMatrixStep.isApplicable logic
         let step = EnergyEffortMatrixStep()
-        let now = timeProvider.now
-        let cutoffDate = Calendar.current.date(byAdding: .hour, value: -hoursBeforeReadyForClassification, to: now) ?? now
-
-        let uncategorizedTasks = dataManager.allTasks.filter { task in
-            task.isActive
-            && !task.hasCompleteEnergyEffortTags
-            && task.created < cutoffDate
+        let uncategorizedTasks = dataManager.allTasks.filter {
+            $0.isReadyForEnergyEffortSorting(now: timeProvider.now)
         }
 
         // Should show 2 tasks (old and very old), but not the recent task
@@ -267,13 +262,8 @@ struct TestEnergyEffortMatrixUI {
         boundaryTask.created = timeProvider.getDate(hoursPrior: hoursBeforeReadyForClassification)
 
         // Test the filter logic
-        let now = timeProvider.now
-        let cutoffDate = Calendar.current.date(byAdding: .hour, value: -hoursBeforeReadyForClassification, to: now) ?? now
-
-        let uncategorizedTasks = dataManager.allTasks.filter { task in
-            task.isActive
-            && !task.hasCompleteEnergyEffortTags
-            && task.created < cutoffDate
+        let uncategorizedTasks = dataManager.allTasks.filter {
+            $0.isReadyForEnergyEffortSorting(now: timeProvider.now)
         }
 
         // Task at exactly the threshold should NOT be included (< not <=)

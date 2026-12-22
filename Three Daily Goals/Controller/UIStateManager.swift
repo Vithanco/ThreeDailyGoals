@@ -90,15 +90,18 @@ public final class UIStateManager: ItemSelector, DataIssueReporter {
     // MARK: - Search State
 
     /// Whether the search field is active
-    var isSearching: Bool = false
+    var isSearching: Bool = false {
+        didSet {
+            if !isSearching { searchResults = [] }
+        }
+    }
 
     /// Current search query text
     var searchText: String = ""
 
     // MARK: - Selection State
 
-    /// Selected tags for filtering
-    var selectedTags: [String] = []
+    var listFilter = TaskFilter()
 
     // MARK: - Import/Export State
 
@@ -203,6 +206,9 @@ public final class UIStateManager: ItemSelector, DataIssueReporter {
             select(which: newItem.state, item: newItem)
         #endif
         #if os(iOS)
+            if newItem.state != .priority {
+                whichList = newItem.state
+            }
             selectedItem = newItem
             isSearching = false
             searchText = ""
@@ -210,7 +216,10 @@ public final class UIStateManager: ItemSelector, DataIssueReporter {
         #endif
     }
 
-    public func dropTasks(notIn existing: Set<UUID>) {
+    /// Fetching the existing tasks is only worth it while any are shown; this runs on every store change
+    public func dropTasks(notIn existing: @autoclosure () -> Set<UUID>) {
+        guard selectedItem != nil || !compactPath.isEmpty || !searchResults.isEmpty else { return }
+        let existing = existing()
         func isDeleted(_ item: TaskItem) -> Bool { !existing.contains(item.uuid) }
 
         if let item = selectedItem, isDeleted(item) {
@@ -224,6 +233,13 @@ public final class UIStateManager: ItemSelector, DataIssueReporter {
         if results.count != searchResults.count {
             searchResults = results
         }
+    }
+
+    /// The column layout shows lists and details side by side; a task that left its list, e.g. by closing it,
+    /// shouldn't stay open next to a list it isn't in.
+    func clearSelectionOutsideShownLists() {
+        guard !isSearching, let item = selectedItem, item.state != .priority, item.state != whichList else { return }
+        selectedItem = nil
     }
 
     // MARK: - Layout Switching
@@ -283,7 +299,6 @@ public final class UIStateManager: ItemSelector, DataIssueReporter {
             addNewItem()
         }) {
             Label("Add New Task", systemImage: imgAddItem)
-                .foregroundStyle(TaskItemState.open.color)
                 .help("Add a new task")
         }
         .accessibilityIdentifier("addTaskButton")

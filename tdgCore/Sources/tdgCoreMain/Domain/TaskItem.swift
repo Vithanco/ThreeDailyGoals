@@ -337,6 +337,10 @@ extension TaskItem {
         changed = Date.now
     }
 
+    public func isDueSoon(timeProvider: TimeProvider) -> Bool {
+        dueUntil(date: timeProvider.getDate(inDays: 3))
+    }
+
     public func dueUntil(date: Date) -> Bool {
         if let due {
             return due <= date
@@ -458,9 +462,7 @@ extension TaskItem {
     /// Apply Energy-Effort Matrix tags to the task by removing old ones and adding new ones
     public func applyEnergyEffortTags(energyTag: String, effortTag: String) {
         // Remove any existing Energy-Effort Matrix tags
-        var currentTags = self.tags.filter { tag in
-            !["high-energy", "low-energy", "big-task", "small-task"].contains(tag)
-        }
+        var currentTags = self.tags.filter { !EnergyEffortQuadrant.allTags.contains($0) }
 
         // Add new quadrant tags
         currentTags.append(energyTag)

@@ -48,7 +48,7 @@ public struct CompassCheckDialog: View {
                 HStack(spacing: 4) {
                     ForEach(0..<totalSteps, id: \.self) { i in
                         Capsule()
-                            .fill(i <= currentIndex ? Color.priority : Color.neutral200)
+                            .fill(i <= currentIndex ? Color.priority : Color.neutralFill)
                             .frame(height: 3)
                     }
                 }
@@ -100,7 +100,7 @@ private struct CompassCheckNavigationButtons: View {
             }.buttonStyle(.bordered).frame(maxHeight: 30)
             Button(action: compassCheckManager.moveStateForward) {
                 Text(compassCheckManager.moveStateForwardText)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.onPriority)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
                     .background(Color.priority)

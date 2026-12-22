@@ -6,37 +6,23 @@
 //
 
 import SwiftUI
+import tdgCoreWidget
 
 public struct TagView: View {
     let text: String
     let isSelected: Bool
-    let accentColor: Color  // kept for API compatibility; rendering always uses Color.accent
     let onTap: (() -> Void)?
-    @Environment(\.colorScheme) private var colorScheme
     #if os(macOS)
         @State private var isHovered = false
     #endif
 
-    public init(text: String, isSelected: Bool = false, accentColor: Color = .primary, onTap: (() -> Void)? = nil) {
+    public init(text: String, isSelected: Bool = false, onTap: (() -> Void)? = nil) {
         self.text = text
         self.isSelected = isSelected
-        self.accentColor = accentColor
         self.onTap = onTap
     }
 
     // Mirrors the tag chip in docs/design (.tdg-tag / .tdg-tag.selected); change the design system first.
-    private var chipBackground: Color {
-        isSelected ? Color.accent : Color.accent.opacity(0.1)
-    }
-
-    private var chipForeground: Color {
-        if isSelected { return .white }
-        // #B84509 in light; the accent itself (bright enough) in dark
-        return colorScheme == .dark
-            ? Color.accent.opacity(0.9)
-            : Color(red: 184 / 255, green: 69 / 255, blue: 9 / 255)
-    }
-
     public var body: some View {
         Button(action: { onTap?() }) {
             Text(text)
@@ -46,9 +32,9 @@ public struct TagView: View {
                 .padding(.vertical, 2)
                 .background(
                     RoundedRectangle(cornerRadius: 4)
-                        .fill(chipBackground)
+                        .fill(isSelected ? Color.selectedFill : Color.neutralFill)
                 )
-                .foregroundStyle(chipForeground)
+                .foregroundStyle(isSelected ? Color.onSelected : Color.primary)
                 .lineLimit(1)
                 .truncationMode(.tail)
         }
@@ -64,14 +50,14 @@ public struct TagView: View {
 #Preview {
     VStack(spacing: 8) {
         HStack(spacing: 4) {
-            TagView(text: "work", isSelected: true, accentColor: .blue)
-            TagView(text: "private", isSelected: false, accentColor: .blue)
-            TagView(text: "health", isSelected: true, accentColor: .green)
+            TagView(text: "work", isSelected: true)
+            TagView(text: "private", isSelected: false)
+            TagView(text: "health", isSelected: true)
         }
 
         HStack(spacing: 4) {
-            TagView(text: "movie", isSelected: false, accentColor: .red)
-            TagView(text: "obsidian", isSelected: true, accentColor: .purple)
+            TagView(text: "movie", isSelected: false)
+            TagView(text: "obsidian", isSelected: true)
         }
     }
     .padding()

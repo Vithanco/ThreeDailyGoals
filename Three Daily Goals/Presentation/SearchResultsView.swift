@@ -68,6 +68,7 @@ struct SearchResultsView: View {
     @Environment(UIStateManager.self) private var uiState
     @Environment(DataManager.self) private var dataManager
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.usesColumnLayout) private var usesColumnLayout
 
     private var groupedResults: [(state: TaskItemState, tasks: [TaskItem])] {
         let order: [TaskItemState] = [.priority, .open, .pendingResponse, .closed, .dead]
@@ -77,14 +78,8 @@ struct SearchResultsView: View {
         }
     }
 
-    private var listBackground: some View {
-        ZStack {
-            if colorScheme == .dark {
-                Color.neutral800.opacity(0.3)
-            } else {
-                Color.neutral200.opacity(0.9)
-            }
-        }
+    private var listBackground: Color {
+        colorScheme == .dark ? .neutral800.opacity(0.3) : .neutral200.opacity(0.9)
     }
 
     var body: some View {
@@ -116,15 +111,21 @@ struct SearchResultsView: View {
                                 .foregroundStyle(group.state.color)
                                 .frame(width: 20, height: 20)
 
-                            group.state.section.asText
-                                .foregroundStyle(group.state.color)
-                                .font(.subheadline.weight(.semibold))
+                            if usesColumnLayout {
+                                Text(group.state.section.text)
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(Color.primary)
+                            } else {
+                                group.state.section.asText
+                                    .foregroundStyle(Color.primary)
+                                    .font(.subheadline.weight(.semibold))
+                            }
                         }
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                     ) {
                         ForEach(group.tasks) { item in
-                            SearchResultRow(item: item)
+                            LinkToTask(item: item)
                                 .listRowSeparator(.hidden)
                                 .listRowBackground(Color.clear)
                                 .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8))
@@ -137,13 +138,7 @@ struct SearchResultsView: View {
         .scrollContentBackground(.hidden)
         .background(Color.clear)
         .frame(minHeight: 145, maxHeight: .infinity)
-        .background(listBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(colorScheme == .dark ? Color.neutral700 : Color.neutral200, lineWidth: 1)
-        )
-        .shadow(color: colorScheme == .dark ? .black.opacity(0.1) : .black.opacity(0.05), radius: 2, x: 0, y: 1)
+        .modifier(ListContainer(background: listBackground))
         .task(id: uiState.searchText) {
             let query = uiState.searchText
             // Show results immediately for empty queries
@@ -155,27 +150,6 @@ struct SearchResultsView: View {
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
             uiState.searchResults = dataManager.searchTasks(query: query)
-        }
-    }
-}
-
-private struct SearchResultRow: View {
-    @Environment(UIStateManager.self) private var uiState
-    @Environment(\.usesColumnLayout) private var usesColumnLayout
-    @Bindable var item: TaskItem
-
-    var body: some View {
-        if usesColumnLayout {
-            Button(action: {
-                uiState.select(which: item.state, item: item)
-            }) {
-                TaskAsLine(item: item)
-            }
-            .buttonStyle(PlainButtonStyle())
-        } else {
-            NavigationLink(value: CompactDestination.task(item)) {
-                TaskAsLine(item: item)
-            }
         }
     }
 }

@@ -17,8 +17,8 @@ struct RegularMainView: View {
         @Bindable var uiState = uiState
 
         return NavigationSplitView(columnVisibility: $uiState.columnVisibility) {
-            LeftSideView().background(Color.background).frame(maxHeight: .infinity)
-                .navigationSplitViewColumnWidth(min: 300, ideal: 400)
+            LeftSideView().frame(maxHeight: .infinity)
+                .navigationSplitViewColumnWidth(min: 260, ideal: 300)
                 .mainToolbar()
         } content: {
             SingleView {
@@ -31,21 +31,35 @@ struct RegularMainView: View {
                     }
                     .background(Color.background)
                 } else {
-                    ListView(whichList: uiState.whichList)
+                    ListView(whichList: uiState.whichList, showsTitle: false)
                         .id(uiState.whichList)
                         .background(Color.background)
                 }
             }.background(Color.background)
                 .navigationSplitViewColumnWidth(min: 400, ideal: 500)
-                .navigationTitle(uiState.isSearching ? "Search" : "Three Daily Goals")
+                .navigationTitle(uiState.isSearching ? "Search" : uiState.whichList.section.text)
                 .standardToolbar()
         } detail: {
             if let detail = uiState.selectedItem {
-                TaskItemView(item: detail).frame(minWidth: 400)
+                TaskItemView(item: detail)
+                    .id(detail.uuid)
+                    .frame(minWidth: 400)
             } else {
-                Text("Select an item").frame(minWidth: 400)
+                Text("Select a task")
+                    .foregroundStyle(.secondary)
+                    .frame(minWidth: 400)
+                    #if os(macOS)
+                        // Without an item of its own here, the details' part of the toolbar takes over New Task
+                        .toolbar {
+                            ToolbarItem { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
+                                .sharedBackgroundVisibility(.hidden)
+                        }
+                    #endif
             }
         }.navigationSplitViewStyle(.balanced)
+            .onChange(of: uiState.selectedItem?.state) {
+                uiState.clearSelectionOutsideShownLists()
+            }
     }
 }
 

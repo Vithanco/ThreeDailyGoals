@@ -24,7 +24,7 @@ public struct CompassCheckNextPriorities: View {
                 ).font(.title2).foregroundStyle(Color.priority).multilineTextAlignment(.center)
                 HStack {
                     SimpleListView(
-                        color: .priority,
+                        iconColor: .priority,
                         itemList: dataManager.list(which: .priority),
                         headers: TaskItemState.priority.subHeaders,
                         showHeaders: false,
@@ -44,7 +44,7 @@ public struct CompassCheckNextPriorities: View {
                         return true
                     }
                     SimpleListView(
-                        color: .open,
+                        iconColor: TaskItemState.open.color,
                         itemList: dataManager.list(which: .open),
                         headers: TaskItemState.open.subHeaders,
                         showHeaders: true,
@@ -73,7 +73,7 @@ public struct CompassCheckNextPriorities: View {
                 .foregroundStyle(Color.priority)
                 .multilineTextAlignment(.center)
                 SimpleListView(
-                    color: .open,
+                    iconColor: TaskItemState.open.color,
                     itemList: dataManager.list(which: .open),
                     headers: TaskItemState.open.subHeaders,
                     showHeaders: true,

@@ -13,8 +13,9 @@ struct TaskAsLine: View {
     @Environment(DataManager.self) private var dataManager
     @Environment(UIStateManager.self) private var uiState
     @Environment(TimeProviderWrapper.self) private var timeProviderWrapper
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.usesColumnLayout) private var usesColumnLayout
     @Bindable var item: TaskItem
+    var isOpenInDetails = false
 
     #if os(macOS)
         @State private var showPreview = false
@@ -32,55 +33,36 @@ struct TaskAsLine: View {
         return item.due != nil && item.isOpenOrPriority
     }
 
-    private var cardBackground: Color {
+    private var rowFill: Color {
+        if isOpenInDetails { return .openTaskFill }
         #if os(macOS)
-        if isHovered && colorScheme != .dark {
-            return Color(red: 1.0, green: 251 / 255, blue: 247 / 255)
-        }
+            if isHovered || showPreview { return .neutralFill.opacity(0.4) }
         #endif
-        return colorScheme == .dark ? Color.neutral800 : Color.neutral50
+        return .clear
     }
-
-    private var cardBorder: Color {
-        #if os(macOS)
-        if showPreview { return Color.accent }
-        if isHovered { return Color.accent.opacity(0.45) }
-        #endif
-        return colorScheme == .dark ? Color.neutral700 : Color.neutral200
-    }
-
-    private var cardShadow: Color { .black.opacity(0.15) }
 
     var body: some View {
-        HStack(spacing: 8) {
-            // Energy-Effort Matrix quadrant indicator
-            EnergyEffortQuadrantIndicator(task: item)
+        let quadrant = EnergyEffortQuadrant.from(task: item)
+
+        HStack(spacing: usesColumnLayout ? ColumnRow.spacing : 8) {
+            EnergyEffortGrid(quadrant: quadrant, emptyColor: isOpenInDetails ? .openTaskEmptySquare : .neutralFill)
+                .opacity(quadrant == nil ? 0.5 : 1)
 
             text
             Spacer()
             if hasDue, let dueDate = item.due {
-                let urgentThreshold = timeProviderWrapper.timeProvider.getDate(inDays: 3)
-                let isUrgent = item.dueUntil(date: urgentThreshold)
+                let isUrgent = item.isDueSoon(timeProvider: timeProviderWrapper.timeProvider)
                 Text(timeProviderWrapper.timeProvider.timeRemaining(for: dueDate))
                     .italic()
                     .foregroundStyle(isUrgent ? Color.dueSoon : Color.gray)
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 8)
-        .background(cardBackground)
-        .clipShape(.rect(cornerRadius: 10))
-        .shadow(color: cardShadow, radius: 3, x: 0, y: 2)
-        .overlay(
-            RoundedRectangle(cornerRadius: 10)
-                .stroke(cardBorder, lineWidth: 1.0)
-        )
-        .contentShape(Rectangle())
+        .modifier(TaskLineShape(rowFill: rowFill, cardBorder: item.state == .priority ? .listBorderPriority : .cardBorder))
         .draggable(item.id) {
             // Provide a simple preview
             Text(item.title)
                 .padding(8)
-                .background(Color.accentColor.opacity(0.4))
+                .background(Color.neutralFill)
                 .clipShape(.rect(cornerRadius: 8))
         }
         #if os(macOS)
@@ -140,19 +122,19 @@ struct TaskAsLine: View {
         }
         .swipeActions(edge: .leading) {
             if item.canBeMovedToOpen {
-                dataManager.openButton(item: item).tint(TaskItemState.open.color)
+                dataManager.openButton(item: item).tint(Color.neutral600)
             }
             if item.canBeMadePriority {
-                dataManager.priorityButton(item: item).tint(TaskItemState.priority.color)
+                dataManager.priorityButton(item: item).tint(Color.priority)
             }
         }
         .swipeActions(edge: .trailing) {
             if item.canBeMovedToPendingResponse {
-                dataManager.waitForResponseButton(item: item).tint(TaskItemState.pendingResponse.color)
+                dataManager.waitForResponseButton(item: item).tint(Color.neutral600)
             }
             if item.canBeClosed {
-                dataManager.killButton(item: item).tint(TaskItemState.dead.color)
-                dataManager.closeButton(item: item).tint(TaskItemState.closed.color)
+                dataManager.killButton(item: item).tint(Color.neutral800)
+                dataManager.closeButton(item: item).tint(Color.closed)
             }
             if item.canBeDeleted {
                 dataManager.deleteButton(item: item, uiState: uiState)
@@ -162,97 +144,23 @@ struct TaskAsLine: View {
     }
 }
 
-// MARK: - Energy-Effort Matrix Quadrant Indicator
+private struct TaskLineShape: ViewModifier {
+    let rowFill: Color
+    let cardBorder: Color
+    @Environment(\.usesColumnLayout) private var usesColumnLayout
 
-/// A small 2x2 grid indicator showing the Energy-Effort Matrix quadrant for a task
-/// - Shows all 4 quadrants with only the active one colored, others grayed out
-/// - If task has incomplete tags (missing energy or effort), all quadrants are grayed out
-struct EnergyEffortQuadrantIndicator: View {
-    let task: TaskItem
-    let size: CGFloat = 20  // Total size of the 2x2 grid
-
-    private var activeQuadrant: EnergyEffortQuadrant? {
-        EnergyEffortQuadrant.from(task: task)
-    }
-
-    private var hasCompleteMatrixTags: Bool {
-        task.hasCompleteEnergyEffortTags
-    }
-
-    // Size of each individual quadrant square
-    private var quadrantSize: CGFloat {
-        (size - 2) / 2  // Subtract 2 for the 1pt gaps between squares
-    }
-
-    var body: some View {
-        VStack(spacing: 1) {
-            // Top row: big tasks (high-energy -> low-energy)
-            HStack(spacing: 1) {
-                // Top-Left: highEnergyBigTask (high-energy, big-task)
-                QuadrantSquare(
-                    quadrant: .highEnergyBigTask,
-                    isActive: activeQuadrant == .highEnergyBigTask,
-                    hasCompleteTags: hasCompleteMatrixTags,
-                    size: quadrantSize
-                )
-
-                // Top-Right: lowEnergyBigTask (low-energy, big-task)
-                QuadrantSquare(
-                    quadrant: .lowEnergyBigTask,
-                    isActive: activeQuadrant == .lowEnergyBigTask,
-                    hasCompleteTags: hasCompleteMatrixTags,
-                    size: quadrantSize
-                )
-            }
-
-            // Bottom row: small tasks (high-energy -> low-energy)
-            HStack(spacing: 1) {
-                // Bottom-Left: highEnergySmallTask (high-energy, small-task)
-                QuadrantSquare(
-                    quadrant: .highEnergySmallTask,
-                    isActive: activeQuadrant == .highEnergySmallTask,
-                    hasCompleteTags: hasCompleteMatrixTags,
-                    size: quadrantSize
-                )
-
-                // Bottom-Right: lowEnergySmallTask (low-energy, small-task)
-                QuadrantSquare(
-                    quadrant: .lowEnergySmallTask,
-                    isActive: activeQuadrant == .lowEnergySmallTask,
-                    hasCompleteTags: hasCompleteMatrixTags,
-                    size: quadrantSize
-                )
-            }
-        }
-        .frame(width: size, height: size)
-        .opacity(hasCompleteMatrixTags ? 0.8 : 0.4)
-    }
-}
-
-/// A single square in the 2x2 quadrant grid
-private struct QuadrantSquare: View {
-    let quadrant: EnergyEffortQuadrant
-    let isActive: Bool
-    let hasCompleteTags: Bool
-    let size: CGFloat
-
-    private var fillColor: Color {
-        if !hasCompleteTags {
-            // If task doesn't have complete tags, all quadrants are gray
-            return Color.gray.opacity(0.2)
-        } else if isActive {
-            // Active quadrant shows its designated color
-            return quadrant.color
+    func body(content: Content) -> some View {
+        if usesColumnLayout {
+            content.columnRow(fill: rowFill)
         } else {
-            // Inactive quadrants are grayed out
-            return Color.gray.opacity(0.2)
+            content
+                .padding(8)
+                .background(Color.cardFill)
+                .clipShape(.rect(cornerRadius: 10))
+                .shadow(color: .black.opacity(0.15), radius: 3, x: 0, y: 2)
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(cardBorder, lineWidth: 1))
+                .contentShape(Rectangle())
         }
-    }
-
-    var body: some View {
-        Rectangle()
-            .fill(fillColor)
-            .frame(width: size, height: size)
     }
 }
 

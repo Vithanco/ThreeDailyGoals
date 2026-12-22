@@ -38,6 +38,7 @@ public let imgTouch = "hand.tap"
 public let imgTrash = "trash"
 public let imgPlus = "plus.circle.fill"
 public let imgPlusCircle = "plus.circle"
+public let imgAdd = "plus"
 public let imgXmarkCircle = "xmark.circle"
 
 // MARK: - History Icons

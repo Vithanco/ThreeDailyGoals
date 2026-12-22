@@ -25,13 +25,14 @@ This repository owns the design system. It is the source of truth for every visu
 | Colour tokens in `colors_and_type.css` | `tdgCore/Sources/tdgCoreWidget/Helpers/ColorRelated.swift` (checked by `DesignSystemColorSyncTests`) |
 | SF Symbol table below | `tdgCore/Sources/tdgCoreWidget/Helpers/IconsRelated.swift` |
 | Tag chip (`.tdg-tag`) | `tdgCore/Sources/tdgCoreMain/Presentation/TagView.swift` |
+| Window layout (`preview/window-macos.html`) | `RegularMainView.swift` and the views in its columns |
+| Energy filter (`.tdg-energy-filter`) | `Three Daily Goals/Presentation/EnergyFilterView.swift` |
 
 The app uses SwiftUI Dynamic Type and HIG spacing. The px values in this folder describe the web and the previews; translate them into idiomatic SwiftUI rather than matching them pixel for pixel.
 
 ### Open proposals (not shipped)
 
-- **Amber priority colour.** Change `--color-state-priority` from `#E8900A` / `#F5A623` (dark) to amber `#E6A012` / `#F5BB2E`, so priority reads further from the brand orange.
-- **Tag chip v2.** Add a border and bump the padding and selected weight; see *Tags / Labels → Proposed v2* below and `preview/components-tags-macos.html`.
+None at the moment.
 
 ## Company & Product Overview
 
@@ -48,21 +49,23 @@ The core philosophy: instead of emptying an infinite "bucket" of tasks, treat yo
 - **CloudKit Sync**: Seamless iPhone/iPad/Mac sync
 
 ### Task States
-| State | Color | Icon (SF Symbol) |
-|-------|-------|---------|
-| Priority | Orange | `star.fill` |
-| Open | Blue | `circle` |
-| Pending Response | Yellow | `clock` |
-| Closed | Green | `checkmark.circle.fill` |
-| Graveyard (dead) | Brown | `archivebox` |
+| State | Icon (SF Symbol) | Icon color |
+|-------|---------|-------|
+| Priority | `star.fill` | Orange |
+| Open | `circle` | Grey |
+| Pending Response | `clock` | Grey |
+| Closed | `checkmark.circle.fill` | Grey |
+| Graveyard (dead) | `archivebox` | Grey |
 
 ### Energy-Effort Matrix Quadrants
-| Quadrant | Label | Color |
-|----------|-------|-------|
-| High Energy + Big Task | Deep Work | Soft lavender `#B4A5D5` |
-| Low Energy + Big Task | Steady Progress | Soft teal `#7BB8BA` |
-| High Energy + Small Task | Sprint Tasks | Soft coral `#F4A89A` |
-| Low Energy + Small Task | Easy Wins | Soft mint `#A8D5BA` |
+| Quadrant | Label |
+|----------|-------|
+| High Energy + Big Task | Deep Work |
+| Low Energy + Big Task | Steady Progress |
+| High Energy + Small Task | Sprint Tasks |
+| Low Energy + Small Task | Easy Wins |
+
+Quadrants have no color. Icon, name and place in the grid tell them apart.
 
 ---
 
@@ -109,31 +112,27 @@ Calm, grounded, anti-anxiety. Productivity without pressure. Philosophical but p
 ## VISUAL FOUNDATIONS
 
 ### Colors
-- **Accent / Brand**: `#EA580C` — deep orange (Tailwind orange-600)
+**Orange is today, green is done, red is due. Everything else in the app is grey.** A color answers a question at a glance; what an icon, a name or a position already says needs none. Don't add a fourth color.
+
+| Meaning | Where | Swift | Light | Dark |
+|---------|-------|-------|-------|------|
+| **Today** | Today's Goals, the Compass Check, the streak flame | `Color.priority` | `#E8900A` | `#F5A623` |
+| **Done** | the check once today's Compass Check is done, closing a task | `Color.closed` | `#3E8659` | `#5DC389` |
+| **Due** | due dates within three days | `Color.dueSoon` | `#C23A32` | `#FF9C95` |
+
+- **Today's Goals** sit on the only tinted area: `listBgPriority` with a `listBorderPriority` border.
+- **Start Compass Check** is solid orange until it is done for today. Then it goes away on Mac and iPad (see Window Layout) and is outlined like New Task on iPhone. Text on solid orange is `onPriority` (near-black), never white.
+- **Lists** (Open, Pending Response, Closed, Graveyard): grey icon, heading in the normal text color, neutral background, count as plain text. The selected list is filled with `neutralFill` and its name is semibold.
+- **The open task** is filled with `neutral200` light / `neutral800` dark, a step quieter than the selected list, so a red due date stays readable on it. The empty squares of its energy grid turn white in light mode, or they would vanish.
+- **Selected** tags and energy buttons: `selectedFill` with `onSelected` text, dark on light and light on dark.
+- **Errors and deleting** use the system's red.
+- **System controls** (links, switches, text buttons) keep the system tint.
+
+Brand orange `#EA580C` (`--color-accent`) is for the logo, the website and marketing, not for the app's interface: it is too close to the due-date red.
+
 - **Foreground**: `#000000` black
 - **Background**: `#FFFFFF` white
 - **Neutral scale**: #FAFAFA → #424242 (9-step Material-inspired scale)
-
-### Task State Colors (semantic)
-Muted versions of the system colours, adaptive for light / dark:
-
-| State | Swift | Light | Dark |
-|-------|-------|-------|------|
-| Priority | `Color.priority` | `#E8900A` | `#F5A623` |
-| Open | `Color.open` | `#3B82C4` | `#5B9FE0` |
-| Pending | `Color.pendingResponse` | `#B59A00` | `#D4B800` |
-| Closed | `Color.closed` | `#4A9E6A` | `#5DC389` |
-| Dead/Graveyard | `Color.dead` | `#8C7058` | `#A8896C` |
-| Due Soon | `Color.dueSoon` | `#D94F47` | `#F06B63` |
-
-### List Background Tints (light mode only)
-Each state's list container gets a faint tint: `listBgPriority #FFF8EE`, `listBgOpen #EEF4FF`, `listBgPending #FFFBEE`, `listBgClosed #EEFFF3`, `listBgDead #F5F0EA`.
-
-### Energy-Effort Matrix Colors (muted pastels)
-- Deep Work: `#B4A5D5` (soft lavender)
-- Steady Progress: `#7BB8BA` (soft teal)
-- Sprint Tasks: `#F4A89A` (soft coral/peach)
-- Easy Wins: `#A8D5BA` (soft mint)
 
 ### Typography
 - **Website**: `ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto` — pure system stack, no custom fonts
@@ -142,13 +141,27 @@ Each state's list container gets a faint tint: `listBgPriority #FFF8EE`, `listBg
 - No display or serif fonts used anywhere
 
 ### Backgrounds & Surfaces
-- Clean white backgrounds plus the faint state tints on list containers; no gradients in the app
+- Clean white backgrounds plus one faint tint behind Today's Goals; no gradients in the app
 - Website uses white background only
 - Cards use `neutral50` (#FAFAFA) light / `neutral800` (#424242) dark
 - **No full-bleed imagery**, no textures, no patterns
 - Screenshot galleries use `border-radius: 12px` + subtle box-shadow
 
+### Window Layout (Mac and iPad)
+The column layout is calm because size, boxes and edges are used sparingly. See `preview/window-macos.html`.
+
+- **One size for names:** list names, goals and tasks share the body size. Only the open task's title is larger. Weight, not size, marks headings and the selected list.
+- **One box:** Today's Goals is the only bordered, tinted area. Lists, tasks and energy buttons are plain rows without card, border or shadow; space and thin `border-subtle` lines separate the rest.
+- **Shared edges:** in each column, icons share one left edge and names another.
+- **The open task is always highlighted** in its list. The details never show a task that isn't in the list or in Today's Goals.
+- **One strong button:** Start Compass Check, until it is done. Then a green check and "Checked" next to the streak replace it, and the menu bar can start it again.
+- **New Task** sits above the task list, next to search. The column's title is the list's name.
+- **Task details show what's there:** due date, energy and the task's own tags as plain lines. Empty fields collapse into "Link", "Attachment" and "Comment" buttons. The full tag picker appears only while editing tags.
+- **Rare actions live in the menu bar** on the Mac: import, export, statistics, undo, redo. iPad keeps them in the toolbar.
+- Rows are at least 44pt high on iPad.
+
 ### Cards
+On iPhone, in widgets and on the website. Mac and iPad use plain rows instead.
 - `border-radius: 10–12px` (app: `clipShape(.rect(cornerRadius: 10))`)
 - Light border: `neutral200` light mode / `neutral700` dark mode  
 - Subtle shadow: `rgba(0,0,0,0.15) 0px 3px` (app) / `rgba(149,157,165,0.2) 0px 8px 24px` (web)
@@ -161,37 +174,39 @@ Each state's list container gets a faint tint: `listBgPriority #FFF8EE`, `listBg
 ### Shadows
 - Web sidebar widgets: `rgba(100,100,111,0.2) 0px 7px 29px 0px`
 - Web header: `rgba(149,157,165,0.2) 0px 8px 24px`
-- App cards: `radius: 3, x:0, y:2`
-- App lists: `radius: 2, x:0, y:1`
+- App cards (iPhone): `radius: 3, x:0, y:2`
+- App lists (iPhone): `radius: 2, x:0, y:1`
+- None on Mac and iPad
 
 ### Borders
-- Radius: 6px (buttons), 8px (streak widget), 10–12px (cards/lists)
+- Radius: 6px (buttons, selected rows), 8px (streak widget), 10–12px (Today's Goals, cards/lists)
 - Nav items on website: `border-radius: 2px`
 - Tags: `border-radius: 4px` (see Tags / Labels)
 
 ### Tags / Labels
-One canonical chip everywhere tags appear (task labels, the macOS label picker, and filter bars). **Always a small rounded rect (radius 4px) — never a pill.** Pills (radius ~20px) are reserved for buttons. Two states only, both in the brand-orange family — **never blue** (blue is the Open task-state color; reusing it for tags is a semantic collision).
+One canonical chip everywhere tags appear (task labels, the macOS label picker, and filter bars). **Always a small rounded rect (radius 4px) — never a pill.** Pills (radius ~20px) are reserved for buttons. Two states only, both grey, so tags don't compete with today's orange.
 
-**Shipped** (`TagView.swift`, `.tdg-tag`):
+`TagView.swift`, `.tdg-tag`:
 
-| State | Background | Border | Text | Weight |
-|-------|-----------|--------|------|--------|
-| **Default** | `Color.accent.opacity(0.1)` | none | `#B84509` light / accent at 90% dark | medium |
-| **Selected** | `Color.accent` (solid) | none | white | medium |
+| State | Background | Text | Weight |
+|-------|-----------|------|--------|
+| **Default** | `Color.neutralFill` | normal text color | medium |
+| **Selected** | `Color.selectedFill` | `Color.onSelected` | medium |
 
-Padding 2pt vertical × 8pt horizontal, radius 4, `.caption` font. On macOS the chip scales to 1.02 on hover.
+Padding 2pt vertical × 8pt horizontal, radius 4, no border, `.caption` font. On macOS the chip scales to 1.02 on hover. In the label picker, selected means the label is already on the task.
 
-**Proposed v2** (not shipped):
+A box of tags is only as tall as its tags need, up to 100pt; then it scrolls.
 
-| State | Use | Background | Border | Text | Weight |
-|-------|-----|-----------|--------|------|--------|
-| **Default** | resting label / available in picker / inactive filter | `rgba(234,88,12,0.09)` | `1px rgba(234,88,12,0.28)` | `#B4500F` | 500 / medium |
-| **Selected** | applied to this task / active filter | `#EA580C` (brand, solid) | `1px #EA580C` | `#FFFFFF` | 600 / semibold |
+### Energy Filter
+Filters a list by Energy-Effort Matrix quadrant. It sits below the list, directly above the tag chips, and replaces the `high-energy`, `low-energy`, `big-task` and `small-task` chips there.
 
-- Box is identical in both states: `padding: 4px 11px`, `border-radius: 4px`, `font-size: 12px`. Only fill, text color, and weight change.
-- Color carries meaning: in the macOS label picker, **solid = already on the task**, tint = available — so you can see a task's labels at a glance instead of a wall of identical grey chips (the current shipping default to fix).
-- SwiftUI: `Color.accent` (`#EA580C`); default fill `.opacity(0.09)`, border `.opacity(0.28)`; selected fill solid. See `preview/components-tags-macos.html` for a drop-in `TagChip` view.
+- **Layout:** a 2×2 grid like the matrix: high energy left, low energy right, big tasks on top. Where height is short, one row of four, and the tag chips scroll in a single row.
+- **Button:** grey quadrant icon, name, task count. A plain row on Mac and iPad; on iPhone a card with the icon on a `neutralFill` tile, radius 8px. At least 44pt high on touch devices.
+- **Selected:** filled with `selectedFill`, `onSelected` text and icon.
+- **Combining:** several quadrants widen the filter ("or"). Quadrants and tags narrow each other ("and").
+- **Unsorted tasks:** while a quadrant is selected on an active list, a line says how many tasks aren't sorted yet, so they don't disappear silently.
 
+See `preview/components-energy-filter.html`.
 
 ### Animations
 - No custom animations in the app (SwiftUI system animations)
@@ -210,7 +225,7 @@ Padding 2pt vertical × 8pt horizontal, radius 4, `.caption` font. On macOS the 
 
 ### Layout Rules
 - Website max content width: 700px article + 300px sidebar
-- App sidebar: `minWidth: 350, idealWidth: 500, maxWidth: 1000` (macOS)
+- App sidebar: 260pt at least, ideally 300pt (Mac and iPad)
 - Spacing: 8px base grid; common paddings: 8, 12, 16px
 - Header: fixed, 100px tall on desktop, responsive on mobile
 
@@ -245,6 +260,7 @@ The app exclusively uses **Apple SF Symbols** — no external icon libraries, no
 | `imgStreakActive` | `flame.fill` | Active streak |
 | `imgSearch` | `magnifyingglass` | Search |
 | `imgPlus` | `plus.circle.fill` | Add task |
+| `imgAdd` | `plus` | Add something to a task (link, attachment, comment) |
 | `imgTrash` | `trash` | Delete |
 | `imgPreferences` | `gearshape` | Settings |
 | `imgAIClients` | `app.connected.to.app.below.fill` | Connecting AI clients |
@@ -306,7 +322,9 @@ preview/
   components-states.html     ← State badges + indicators
   components-buttons.html    ← Button variants
   components-tags-macos.html ← Proposed tag chip v2 on macOS (label picker, filter bar) + SwiftUI TagChip
+  components-energy-filter.html ← Energy filter below a list
   components-streak.html     ← Streak & compass check widgets
+  window-macos.html          ← The Mac window: during the day, before the Compass Check, dark
   logo-usage.html            ← Logo usage guidelines
 
 ui_kits/

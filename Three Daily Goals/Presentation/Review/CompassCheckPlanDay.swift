@@ -480,7 +480,7 @@ struct DraggablePriorityTask: View {
             if let quadrant = EnergyEffortQuadrant.from(task: task) {
                 Image(systemName: quadrant.icon)
                     .font(.caption)
-                    .foregroundStyle(quadrant.color)
+                    .foregroundStyle(Color.neutralIcon)
                     .frame(width: 20)
             } else {
                 Rectangle()
@@ -507,7 +507,7 @@ struct DraggablePriorityTask: View {
             HStack {
                 if let quadrant = EnergyEffortQuadrant.from(task: task) {
                     Image(systemName: quadrant.icon)
-                        .foregroundStyle(quadrant.color)
+                        .foregroundStyle(Color.neutralIcon)
                 }
                 Text(task.title)
             }
@@ -753,7 +753,7 @@ struct IOSTimelineScheduler: View {
                         Text(hourText(currentHour))
                             .font(.caption)
                             .fontWeight(.bold)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Color.onPriority)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
                             .background(Color.priority)
@@ -885,7 +885,7 @@ struct PriorityTaskCard: View {
                     if let quadrant = EnergyEffortQuadrant.from(task: task) {
                         Image(systemName: quadrant.icon)
                             .font(.title3)
-                            .foregroundStyle(quadrant.color)
+                            .foregroundStyle(Color.neutralIcon)
                     }
                     Spacer()
                 }

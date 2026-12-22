@@ -35,8 +35,6 @@ public struct DueDateStep: @MainActor CompassCheckStep {
 
     // Helper method to get tasks due soon (moved from CompassCheckManager)
     private func getDueDateSoonTasks(dataManager: DataManager, timeProvider: TimeProvider) -> [TaskItem] {
-        let due = timeProvider.getDate(inDays: 3)
-        let open = dataManager.allTasks.filter({ $0.isActive }).filter({ $0.dueUntil(date: due) })
-        return open.sorted()
+        dataManager.allTasks.filter { $0.isActive && $0.isDueSoon(timeProvider: timeProvider) }.sorted()
     }
 }

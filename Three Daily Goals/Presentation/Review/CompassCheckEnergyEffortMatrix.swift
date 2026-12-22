@@ -24,19 +24,13 @@ public struct CompassCheckEnergyEffortMatrix: View {
 struct EnergyEffortMatrixView: View {
     @Environment(DataManager.self) private var dataManager
     @Environment(TimeProviderWrapper.self) private var timeProviderWrapper
-    @Environment(\.colorScheme) private var colorScheme
 
     @State private var categorizedTasks: [UUID: EnergyEffortQuadrant] = [:]
 
     private var uncategorizedTasks: [TaskItem] {
         let now = timeProviderWrapper.timeProvider.now
-        let cutoffDate = Calendar.current.date(byAdding: .hour, value: -hoursBeforeReadyForClassification, to: now) ?? now
-
         return dataManager.allTasks.filter { task in
-            task.isActive
-            && !task.hasCompleteEnergyEffortTags
-            && categorizedTasks[task.uuid] == nil
-            && task.created < cutoffDate  // Only show tasks created long enough ago for classification
+            categorizedTasks[task.uuid] == nil && task.isReadyForEnergyEffortSorting(now: now)
         }
     }
 
@@ -44,24 +38,9 @@ struct EnergyEffortMatrixView: View {
         return categorizedTasks.count
     }
 
-    private var totalCount: Int {
-        return uncategorizedTasks.count + categorizedCount
-    }
-
-    private var allTasksCategorized: Bool {
-        return uncategorizedTasks.isEmpty
-    }
-
-    // Adaptive colors
-    private var quadrantBackground: Color {
-        colorScheme == .dark ? Color.neutral800 : Color.neutral50
-    }
-
-    private var quadrantBorder: Color {
-        colorScheme == .dark ? Color.neutral700 : Color.neutral200
-    }
-
     var body: some View {
+        let uncategorizedTasks = uncategorizedTasks
+
         VStack(spacing: 12) {
             // Header
             VStack(spacing: 6) {
@@ -78,9 +57,9 @@ struct EnergyEffortMatrixView: View {
                 Text("Tap a quadrant to categorize the top task")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                Text("\(categorizedCount) of \(totalCount) tasks categorized")
+                Text("\(categorizedCount) of \(categorizedCount + uncategorizedTasks.count) tasks categorized")
                     .font(.caption)
-                    .foregroundStyle(allTasksCategorized ? .green : .secondary)
+                    .foregroundStyle(uncategorizedTasks.isEmpty ? Color.closed : Color.secondary)
             }
             .padding(.top, 8)
 
@@ -249,7 +228,6 @@ struct QuadrantDropZone: View {
     let onDrop: (String) -> Void
     let onTap: () -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.hasShortHeight) private var hasShortHeight
 
     var body: some View {
@@ -258,24 +236,26 @@ struct QuadrantDropZone: View {
                 // Quadrant Icon
                 Image(systemName: quadrant.icon)
                     .font(.title3)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.neutralIcon)
+                    // VoiceOver reads the Easy Wins checkmark as "selected"
+                    .accessibilityHidden(true)
 
                 // Quadrant Name
                 Text(quadrant.name)
                     .font(.caption)
                     .fontWeight(.medium)
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.primary)
 
                 // Task Count (if any)
                 if taskCount > 0 {
                     Text("\(taskCount)")
                         .font(.caption2)
                         .fontWeight(.bold)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.primary)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)
-                        .background(Color.white.opacity(0.25))
+                        .background(Color.neutralIcon.opacity(0.25))
                         .clipShape(.rect(cornerRadius: 6))
                 }
             }
@@ -284,11 +264,11 @@ struct QuadrantDropZone: View {
             .padding(8)
         }
         .buttonStyle(.plain)
-        .background(quadrant.color.opacity(0.85))
+        .background(Color.neutralFill)
         .clipShape(.rect(cornerRadius: 8))
         .overlay(
             RoundedRectangle(cornerRadius: 8)
-                .stroke(isHighlighted ? Color.white : Color.clear, lineWidth: 3)
+                .stroke(isHighlighted ? Color.neutralIcon : Color.clear, lineWidth: 1.5)
         )
         .dropDestination(for: String.self) { items, _ in
             for item in items {

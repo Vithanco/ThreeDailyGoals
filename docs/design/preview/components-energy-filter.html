@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!-- @dsCard group="Components" name="Components — Energy filter" subtitle="Quadrant filter below a list" -->
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<link rel="stylesheet" href="../colors_and_type.css"/>
+<style>
+  body { font-family: var(--font-sans); background: var(--bg-primary); color: var(--fg1); padding: 20px; display: flex; flex-direction: column; gap: 20px; max-width: 460px; }
+  .bar { display: flex; flex-direction: column; gap: 8px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .note, .section-title { font-size: 13px; color: var(--fg2); }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <div class="section-title">Mac and iPad, low energy selected</div>
+    <div class="tdg-energy-filter plain">
+      <button aria-pressed="false"><span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21v-3H7a2 2 0 0 1-2-2v-3l-1.6-.8L5.2 9A7.3 7.3 0 1 1 17 15v6"/></svg></span><span class="name">Deep Work</span><span>3</span></button>
+      <button aria-pressed="true"><span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 15.5a7 7 0 0 1 14 0zM17.5 14c.4-3 4-3 4-.4c0 1.4-1.2 1.900-4 1.900M6.5 15.5V18.500M14.500 15.500V18.500"/></svg></span><span class="name">Steady Progress</span><span>3</span></button>
+      <button aria-pressed="false"><span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5L5 13.5h6L10 21.5l8.5-11.5H12.5z"/></svg></span><span class="name">Sprint Tasks</span><span>3</span></button>
+      <button aria-pressed="true"><span class="icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM8 12.4l2.8 2.8L16 9.6"/></svg></span><span class="name">Easy Wins</span><span>3</span></button>
+    </div>
+  </div>
+  <div class="bar">
+    <div class="section-title">iPhone, nothing selected</div>
+    <div class="tdg-energy-filter">
+      <button aria-pressed="false"><span class="icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21v-3H7a2 2 0 0 1-2-2v-3l-1.6-.8L5.2 9A7.3 7.3 0 1 1 17 15v6"/></svg></span><span class="name">Deep Work</span><span>3</span></button>
+      <button aria-pressed="false"><span class="icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 15.5a7 7 0 0 1 14 0zM17.5 14c.4-3 4-3 4-.4c0 1.4-1.2 1.900-4 1.900M6.5 15.5V18.500M14.500 15.500V18.500"/></svg></span><span class="name">Steady Progress</span><span>3</span></button>
+      <button aria-pressed="false"><span class="icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5L5 13.5h6L10 21.5l8.5-11.5H12.5z"/></svg></span><span class="name">Sprint Tasks</span><span>3</span></button>
+      <button aria-pressed="false"><span class="icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM8 12.4l2.8 2.8L16 9.6"/></svg></span><span class="name">Easy Wins</span><span>3</span></button>
+    </div>
+    <div class="tags"><span class="tdg-tag">finance</span> <span class="tdg-tag">home</span> <span class="tdg-tag">reading</span> <span class="tdg-tag">work</span></div>
+  </div>
+  <div class="bar">
+    <div class="section-title">iPhone, low energy: both right-hand quadrants selected</div>
+    <div class="note">2 tasks not sorted yet</div>
+    <div class="tdg-energy-filter">
+      <button aria-pressed="false"><span class="icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21v-3H7a2 2 0 0 1-2-2v-3l-1.6-.8L5.2 9A7.3 7.3 0 1 1 17 15v6"/></svg></span><span class="name">Deep Work</span><span>3</span></button>
+      <button aria-pressed="true"><span class="icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 15.5a7 7 0 0 1 14 0zM17.5 14c.4-3 4-3 4-.4c0 1.4-1.2 1.900-4 1.900M6.5 15.5V18.500M14.500 15.500V18.500"/></svg></span><span class="name">Steady Progress</span><span>3</span></button>
+      <button aria-pressed="false"><span class="icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5L5 13.5h6L10 21.5l8.5-11.5H12.5z"/></svg></span><span class="name">Sprint Tasks</span><span>3</span></button>
+      <button aria-pressed="true"><span class="icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM8 12.4l2.8 2.8L16 9.6"/></svg></span><span class="name">Easy Wins</span><span>3</span></button>
+    </div>
+    <div class="tags"><span class="tdg-tag">finance</span> <span class="tdg-tag">home</span> <span class="tdg-tag">reading</span> <span class="tdg-tag">work</span></div>
+  </div>
+</body>
+</html>

@@ -33,14 +33,7 @@ public struct EnergyEffortMatrixStep: @MainActor CompassCheckStep {
     public func isApplicable(dataManager: DataManager, timeProvider: TimeProvider) -> Bool {
         // Only show if there are active tasks without complete Energy-Effort tags that are old enough
         let now = timeProvider.now
-        let cutoffDate = Calendar.current.date(byAdding: .hour, value: -hoursBeforeReadyForClassification, to: now) ?? now
-
-        let uncategorizedTasks = dataManager.allTasks.filter { task in
-            task.isActive
-            && !task.hasCompleteEnergyEffortTags
-            && task.created < cutoffDate
-        }
-        return !uncategorizedTasks.isEmpty
+        return dataManager.allTasks.contains { $0.isReadyForEnergyEffortSorting(now: now) }
     }
 
     @ViewBuilder

@@ -10,13 +10,10 @@ import SwiftUI
 public struct AllCommentsView: View {
     @Bindable var item: TaskItem
 
-    @State private var presentAlert: Bool
-    @State private var newComment: String
+    @State private var presentAlert = false
 
-    public init(item: TaskItem, presentAlert: Bool = false, newComment: String = "") {
+    public init(item: TaskItem) {
         self.item = item
-        self.presentAlert = presentAlert
-        self.newComment = newComment
     }
 
     public var body: some View {
@@ -35,7 +32,7 @@ public struct AllCommentsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Image(systemName: imgClockArrowCirclepath)
-                        .foregroundStyle(item.color)
+                        .foregroundStyle(Color.neutralIcon)
                         .font(.system(size: 14, weight: .medium))
                     Text("Last Updated")
                         .font(.system(size: 14, weight: .semibold))
@@ -49,12 +46,12 @@ public struct AllCommentsView: View {
             }
             .padding(.vertical, 8)
             .padding(.horizontal, 12)
-            .background(item.color.opacity(0.05))
+            .background(Color.neutralIcon.opacity(0.05))
             .cornerRadius(8)
 
             // Comments section
             if let comments = item.comments, !comments.isEmpty {
-                ForEach(comments.sorted(by: { $0.created > $1.created })) { comment in
+                ForEach(comments.sorted()) { comment in
                     CommentView(comment: comment)
                 }
             } else {
@@ -65,7 +62,7 @@ public struct AllCommentsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Image(systemName: imgCalendarBadgePlus)
-                        .foregroundStyle(Color.open)
+                        .foregroundStyle(Color.neutralIcon)
                         .font(.system(size: 14, weight: .medium))
                     Text("Created")
                         .font(.system(size: 14, weight: .semibold))
@@ -79,21 +76,10 @@ public struct AllCommentsView: View {
             }
             .padding(.vertical, 8)
             .padding(.horizontal, 12)
-            .background(Color.open.opacity(0.05))
+            .background(Color.neutralIcon.opacity(0.05))
             .cornerRadius(8)
         }
-        .alert("Add Comment", isPresented: $presentAlert) {
-            TextField("Comment", text: $newComment)
-            Button("Cancel", role: .cancel) {}
-            Button("Add") {
-                if !newComment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    item.addComment(text: newComment.trimmingCharacters(in: .whitespacesAndNewlines))
-                    newComment = ""
-                }
-            }
-        } message: {
-            Text("Add a comment to the history of this task")
-        }
+        .addCommentAlert(for: item, isPresented: $presentAlert)
     }
 }
 

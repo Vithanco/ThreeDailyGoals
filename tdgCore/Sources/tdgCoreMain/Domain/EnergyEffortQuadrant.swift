@@ -12,8 +12,6 @@ import tdgCoreWidget
 
 /// Represents the four quadrants of the Energy-Effort Matrix
 /// (Inspired by the EnergyEffort Matrix, adapted for execution planning)
-/// Colors chosen to be distinct from task state colors (orange/blue/green/yellow/brown)
-/// Using muted/toned down colors for a more professional appearance
 ///
 /// Note: Display names and descriptions are defined in the AppEnum conformance below
 /// and accessed via instance properties
@@ -64,20 +62,6 @@ public enum EnergyEffortQuadrant: String, CaseIterable, Identifiable {
         String(localized: descriptionResource)
     }
 
-    /// Color for the quadrant
-    public var color: Color {
-        switch self {
-        case .highEnergyBigTask:
-            return .eemDeepWork
-        case .lowEnergyBigTask:
-            return .eemSteadyProgress
-        case .highEnergySmallTask:
-            return .eemSprintTasks
-        case .lowEnergySmallTask:
-            return .eemEasyWins
-        }
-    }
-
     /// SF Symbol icon for the quadrant
     public var icon: String {
         switch self {
@@ -111,6 +95,8 @@ public enum EnergyEffortQuadrant: String, CaseIterable, Identifiable {
         }
     }
 
+    public static let allTags = Set(allCases.flatMap(\.tags))
+
     /// Initialize from a task's existing tags
     public static func from(task: TaskItem) -> EnergyEffortQuadrant? {
         let taskTags = Set(task.tags)
@@ -141,9 +127,7 @@ extension TaskItem {
 
     /// Clear all Energy-Effort Matrix tags from the task
     public func clearEnergyEffortTags() {
-        // Remove all energy and effort tags
-        let matrixTags = ["high-energy", "low-energy", "big-task", "small-task"]
-        self.tags.removeAll { matrixTags.contains($0) }
+        tags.removeAll(where: EnergyEffortQuadrant.allTags.contains)
     }
 }
 

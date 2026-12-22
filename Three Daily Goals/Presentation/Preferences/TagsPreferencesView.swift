@@ -60,7 +60,6 @@ public struct TagsPreferencesView: View {
                             TagView(
                                 text: text,
                                 isSelected: tag == text,  // Highlight selected tag
-                                accentColor: Color.priority,
                                 onTap: {
                                     tag = text
                                     changeTo = text

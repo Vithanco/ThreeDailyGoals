@@ -178,7 +178,7 @@ struct WidgetStreakView: View {
                     .fill(Color.white)
                     .frame(width: config.iconSize + 4, height: config.iconSize + 4)
                 Image(systemName: preferences.didCompassCheckToday ? imgCompassCheckDone : imgCompassCheckPending)
-                    .foregroundStyle(preferences.didCompassCheckToday ? Color.closed : Color.open)
+                    .foregroundStyle(preferences.didCompassCheckToday ? Color.closed : Color.neutral700)
                     .font(.system(size: config.fontSize + 3, weight: .medium))
                     .frame(width: config.iconSize + 1, height: config.iconSize + 1)
             }
@@ -219,7 +219,7 @@ struct WidgetStreakView: View {
                         .fill(Color.white)
                         .frame(width: config.iconSize + 4, height: config.iconSize + 4)
                     Image(systemName: preferences.didCompassCheckToday ? imgCompassCheckDone : imgCompassCheckPending)
-                        .foregroundStyle(preferences.didCompassCheckToday ? Color.closed : Color.open)
+                        .foregroundStyle(preferences.didCompassCheckToday ? Color.closed : Color.neutral700)
                         .font(.system(size: config.fontSize + 3, weight: .medium))
                         .frame(width: config.iconSize + 1, height: config.iconSize + 1)
                 }
@@ -245,7 +245,7 @@ struct WatchAccessoryCircularView: View {
         } else {
             ZStack {
                 Image(systemName: preferences.didCompassCheckToday ? imgCompassCheckDone : imgCompassCheckPending)
-                    .foregroundStyle(preferences.didCompassCheckToday ? Color.closed : Color.open)
+                    .foregroundStyle(preferences.didCompassCheckToday ? Color.closed : Color.secondary)
                     .font(.system(size: 16, weight: .bold))
             }
         }
@@ -264,7 +264,7 @@ struct WatchAccessoryInlineView: View {
                     .foregroundStyle(Color.primary)
             } else {
                 Image(systemName: preferences.didCompassCheckToday ? imgCompassCheckDone : imgCompassCheckPending)
-                    .foregroundStyle(preferences.didCompassCheckToday ? Color.closed : Color.open)
+                    .foregroundStyle(preferences.didCompassCheckToday ? Color.closed : Color.secondary)
                     .font(.system(size: 8, weight: .medium))
             }
             if !priorities.isEmpty {
@@ -296,7 +296,7 @@ struct WatchAccessoryRectangularView: View {
                 Spacer()
                 if preferences.didCompassCheckToday {
                     Image(systemName: imgCompassCheckDone)
-                        .foregroundStyle(Color.green)
+                        .foregroundStyle(Color.closed)
                         .font(.system(size: 8))
                 }
             }

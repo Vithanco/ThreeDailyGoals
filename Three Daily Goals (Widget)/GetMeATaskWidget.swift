@@ -155,7 +155,7 @@ struct GetMeATaskEntryView: View {
 
     var body: some View {
         ZStack {
-            Color.orange
+            Color.priority
                 .ignoresSafeArea()
 
             if let selectedTask = entry.selectedTask {
@@ -199,15 +199,15 @@ struct GetMeATaskEntryView: View {
             VStack(spacing: 4) {
                 Image(systemName: quadrant.icon)
                     .font(.system(size: 24))
-                    .foregroundStyle(isAvailable ? .white : .gray)
+                    .foregroundStyle(isAvailable ? Color.neutral800 : Color.onPriority.opacity(0.5))
                 Text(quadrant.name)
                     .font(.caption2)
-                    .foregroundStyle(isAvailable ? .white : .gray)
+                    .foregroundStyle(isAvailable ? Color.neutral800 : Color.onPriority.opacity(0.5))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(isAvailable ? quadrant.color.opacity(0.8) : Color.gray.opacity(0.3))
+            .background(Color.white.opacity(isAvailable ? 1 : 0.25))
             .cornerRadius(8)
         }
         .buttonStyle(.plain)
@@ -222,7 +222,7 @@ struct GetMeATaskEntryView: View {
                     HStack {
                         if let quadrant = quadrant {
                             Image(systemName: quadrant.icon)
-                                .foregroundStyle(quadrant.color)
+                                .foregroundStyle(.white)
                             Text(quadrant.name)
                                 .font(.caption)
                                 .foregroundStyle(.white)
@@ -232,7 +232,7 @@ struct GetMeATaskEntryView: View {
                         if task.state == .priority {
                             Image(systemName: "star.fill")
                                 .font(.caption)
-                                .foregroundStyle(.yellow)
+                                .foregroundStyle(.white)
                         }
 
                         Spacer()
@@ -308,7 +308,7 @@ struct GetMeATaskWidget: Widget {
             provider: GetMeATaskProvider()
         ) { entry in
             GetMeATaskEntryView(entry: entry)
-                .containerBackground(Color.orange, for: .widget)
+                .containerBackground(Color.priority, for: .widget)
         }
         .configurationDisplayName("Get me a Task")
         .description("Select an Energy-Effort quadrant to get your next task")

@@ -10,13 +10,13 @@ import SwiftUI
 public struct TagFilterView: View {
     let tags: [String]
     @Binding var selectedTags: [String]
-    let listColor: Color
+    let isPlain: Bool
     @Environment(\.colorScheme) private var colorScheme
 
-    public init(tags: [String], selectedTags: Binding<[String]>, listColor: Color) {
+    public init(tags: [String], selectedTags: Binding<[String]>, isPlain: Bool = false) {
         self.tags = tags
         self._selectedTags = selectedTags
-        self.listColor = listColor
+        self.isPlain = isPlain
     }
 
     // Adaptive background color for tag container
@@ -25,16 +25,30 @@ public struct TagFilterView: View {
     }
 
     public var body: some View {
-        // A scroll view always takes the full 100 points, so it is only used when the tags need it
-        ViewThatFits(in: .vertical) {
-            TagFilterChips(tags: tags, selectedTags: $selectedTags, listColor: listColor)
-            ScrollView(.vertical, showsIndicators: false) {
-                TagFilterChips(tags: tags, selectedTags: $selectedTags, listColor: listColor)
+        if isPlain {
+            chips.padding(.horizontal, 10).clipped()
+        } else {
+            boxedChips
+        }
+    }
+
+    private var chips: some View {
+        CappedHeight(limit: 100) {
+            // A scroll view takes all the height it gets, so it is only used when the tags need it
+            ViewThatFits(in: .vertical) {
+                TagFilterChips(tags: tags, selectedTags: $selectedTags)
+                ScrollView(.vertical, showsIndicators: false) {
+                    TagFilterChips(tags: tags, selectedTags: $selectedTags)
+                }
             }
         }
-        .frame(maxHeight: 100)
-        //   .frame(maxWidth: .infinity)
+    }
+
+    private var boxedChips: some View {
+        chips
         .padding(.horizontal, 8)
+        // Scrolled chips would otherwise show in the bottom safe area, outside the box
+        .clipShape(.rect(cornerRadius: 12))
         .background(
             RoundedRectangle(cornerRadius: 12)
                 .fill(tagContainerBackground.opacity(0.3))
@@ -52,10 +66,26 @@ public struct TagFilterView: View {
     }
 }
 
+/// Unlike `.frame(maxHeight:)`, which stretches to the limit, this stays as tall as its content
+private struct CappedHeight: Layout {
+    let limit: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews.first?.sizeThatFits(capped(proposal)) ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+
+    private func capped(_ proposal: ProposedViewSize) -> ProposedViewSize {
+        ProposedViewSize(width: proposal.width, height: min(proposal.height ?? limit, limit))
+    }
+}
+
 private struct TagFilterChips: View {
     let tags: [String]
     @Binding var selectedTags: [String]
-    let listColor: Color
 
     var body: some View {
         FlowLayout(spacing: 8, runSpacing: 8) {
@@ -64,7 +94,6 @@ private struct TagFilterChips: View {
                 TagView(
                     text: text,
                     isSelected: isSelected,
-                    accentColor: listColor,
                     onTap: {
                         if let index = selectedTags.firstIndex(of: text) {
                             selectedTags.remove(at: index)
@@ -85,8 +114,7 @@ private struct TagFilterChips: View {
 
     TagFilterView(
         tags: sampleTags,
-        selectedTags: $selectedTags,
-        listColor: .blue
+        selectedTags: $selectedTags
     )
     .padding()
 }

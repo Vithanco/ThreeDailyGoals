@@ -43,8 +43,8 @@
   .streak-dark  { background: #424242; border: 1px solid #616161; }
   .streak-row { display: flex; align-items: center; gap: 5px; font-size: 13px; }
   .streak-btn {
-    border: none; border-radius: 20px; padding: 7px 14px;
-    background: #EA580C; color: #fff; font-size: 12px; font-weight: 600; width: 100%;
+    border-radius: 6px; padding: 7px 14px;
+    background: #FAFAFA; color: #111; border: 1px solid #757575; font-size: 12px; font-weight: 600; width: 100%;
   }
 
   /* Sidebar link */
@@ -52,9 +52,8 @@
     display: flex; align-items: center; gap: 8px;
     border-radius: 8px; padding: 8px 10px; font-size: 13px;
   }
-  .sidebar-link-light { background: #FAFAFA; border: 1px solid #E8E8E8; color: #111; }
-  .sidebar-link-dark  { background: #2C2C2E; border: 1px solid #616161; color: #FFF; }
-  .stripe { width: 3px; height: 22px; border-radius: 2px; flex-shrink: 0; }
+  .sidebar-link-light { background: #FAFAFA; color: #111; }
+  .sidebar-link-dark  { background: #2C2C2E; color: #FFF; }
 
   /* EEM indicator */
   .eem { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 1px; width: 16px; height: 16px; flex-shrink: 0; }
@@ -66,7 +65,7 @@
 </style>
 </head>
 <body>
-  <div class="section-title">Light vs Dark Mode — Side by Side</div>
+  <div class="section-title">Light vs Dark Mode — Side by Side. Task rows and streak as on iPhone; the Mac is in window-macos.html</div>
   <div class="panels">
 
     <!-- LIGHT -->
@@ -83,30 +82,30 @@
       <!-- Task rows -->
       <div class="task-row task-row-light">
         <div class="eem">
-          <div class="eem-q" style="background:#B4A5D5;"></div>
-          <div class="eem-q" style="background:rgba(0,0,0,0.08);"></div>
-          <div class="eem-q" style="background:rgba(0,0,0,0.08);"></div>
-          <div class="eem-q" style="background:rgba(0,0,0,0.08);"></div>
+          <div class="eem-q" style="background:#616161;"></div>
+          <div class="eem-q" style="background:#E0E0E0;"></div>
+          <div class="eem-q" style="background:#E0E0E0;"></div>
+          <div class="eem-q" style="background:#E0E0E0;"></div>
         </div>
         Write the quarterly review
         <span style="margin-left:auto;font-size:11px;color:#9A9A9A;font-style:italic;">in 3 days</span>
       </div>
       <div class="task-row task-row-light">
         <div class="eem">
-          <div class="eem-q" style="background:rgba(0,0,0,0.08);"></div>
-          <div class="eem-q" style="background:rgba(0,0,0,0.08);"></div>
-          <div class="eem-q" style="background:rgba(0,0,0,0.08);"></div>
-          <div class="eem-q" style="background:#A8D5BA;"></div>
+          <div class="eem-q" style="background:#E0E0E0;"></div>
+          <div class="eem-q" style="background:#E0E0E0;"></div>
+          <div class="eem-q" style="background:#E0E0E0;"></div>
+          <div class="eem-q" style="background:#616161;"></div>
         </div>
         Reply to Simon's email
       </div>
 
       <!-- State badges -->
       <div class="badges">
-        <span class="badge" style="background:rgba(232,144,10,0.16);color:#8C5500;">★ Priority</span>
-        <span class="badge" style="background:rgba(59,130,196,0.12);color:#1E5A99;">○ Open</span>
-        <span class="badge" style="background:rgba(74,158,106,0.12);color:#2A6B45;">✓ Closed</span>
-        <span class="badge" style="background:rgba(140,112,88,0.12);color:#5C3E25;">▦ Graveyard</span>
+        <span class="badge" style="background:#E0E0E0;color:#000;"><span style="color:#E8900A">★</span> Priority</span>
+        <span class="badge" style="background:#E0E0E0;color:#000;">○ Open</span>
+        <span class="badge" style="background:#E0E0E0;color:#000;">✓ Closed</span>
+        <span class="badge" style="background:#E0E0E0;color:#000;">▦ Graveyard</span>
       </div>
 
       <!-- Streak -->
@@ -115,16 +114,15 @@
           <span style="font-weight:700;">42</span>
           <span>🔥</span>
           <span style="color:#555;">Today:</span>
-          <span style="color:#4A9E6A;font-weight:700;">✓</span>
+          <span style="color:#3E8659;font-weight:700;">✓</span>
         </div>
         <button class="streak-btn">◎ Start Compass Check Now</button>
       </div>
 
       <!-- Sidebar link -->
-      <div class="sidebar-link sidebar-link-light">
-        <div class="stripe" style="background:#3B82C4;"></div>
-        <span style="flex:1;font-weight:600;color:#3B82C4;">Open</span>
-        <span style="font-size:11px;font-weight:600;background:rgba(59,130,196,0.15);color:#1E5A99;padding:1px 7px;border-radius:10px;">29</span>
+      <div class="sidebar-link sidebar-link-light" style="background:#E0E0E0;">
+        <span style="flex:1;font-weight:600;">Open</span>
+        <span style="font-size:11px;color:#616161;">29</span>
       </div>
     </div>
 
@@ -142,30 +140,30 @@
       <!-- Task rows -->
       <div class="task-row task-row-dark">
         <div class="eem">
-          <div class="eem-q" style="background:#B4A5D5;"></div>
-          <div class="eem-q" style="background:rgba(255,255,255,0.1);"></div>
-          <div class="eem-q" style="background:rgba(255,255,255,0.1);"></div>
-          <div class="eem-q" style="background:rgba(255,255,255,0.1);"></div>
+          <div class="eem-q" style="background:#C9C9CE;"></div>
+          <div class="eem-q" style="background:#5A5A5E;"></div>
+          <div class="eem-q" style="background:#5A5A5E;"></div>
+          <div class="eem-q" style="background:#5A5A5E;"></div>
         </div>
         Write the quarterly review
         <span style="margin-left:auto;font-size:11px;color:#AEAEB2;font-style:italic;">in 3 days</span>
       </div>
       <div class="task-row task-row-dark">
         <div class="eem">
-          <div class="eem-q" style="background:rgba(255,255,255,0.1);"></div>
-          <div class="eem-q" style="background:rgba(255,255,255,0.1);"></div>
-          <div class="eem-q" style="background:rgba(255,255,255,0.1);"></div>
-          <div class="eem-q" style="background:#A8D5BA;"></div>
+          <div class="eem-q" style="background:#5A5A5E;"></div>
+          <div class="eem-q" style="background:#5A5A5E;"></div>
+          <div class="eem-q" style="background:#5A5A5E;"></div>
+          <div class="eem-q" style="background:#C9C9CE;"></div>
         </div>
         Reply to Simon's email
       </div>
 
       <!-- State badges -->
       <div class="badges">
-        <span class="badge" style="background:rgba(245,166,35,0.18);color:#F5A623;">★ Priority</span>
-        <span class="badge" style="background:rgba(91,159,224,0.18);color:#5B9FE0;">○ Open</span>
-        <span class="badge" style="background:rgba(93,195,137,0.18);color:#5DC389;">✓ Closed</span>
-        <span class="badge" style="background:rgba(168,137,108,0.18);color:#A8896C;">▦ Graveyard</span>
+        <span class="badge" style="background:#5A5A5E;color:#fff;"><span style="color:#F5A623">★</span> Priority</span>
+        <span class="badge" style="background:#5A5A5E;color:#fff;">○ Open</span>
+        <span class="badge" style="background:#5A5A5E;color:#fff;">✓ Closed</span>
+        <span class="badge" style="background:#5A5A5E;color:#fff;">▦ Graveyard</span>
       </div>
 
       <!-- Streak -->
@@ -176,14 +174,13 @@
           <span style="color:#AEAEB2;">Today:</span>
           <span style="color:#5DC389;font-weight:700;">✓</span>
         </div>
-        <button class="streak-btn">◎ Start Compass Check Now</button>
+        <button class="streak-btn" style="background:#424242;color:#fff;border-color:#9E9E9E;">◎ Start Compass Check Now</button>
       </div>
 
       <!-- Sidebar link -->
-      <div class="sidebar-link sidebar-link-dark">
-        <div class="stripe" style="background:#5B9FE0;"></div>
-        <span style="flex:1;font-weight:600;color:#5B9FE0;">Open</span>
-        <span style="font-size:11px;font-weight:600;background:rgba(91,159,224,0.2);color:#5B9FE0;padding:1px 7px;border-radius:10px;">29</span>
+      <div class="sidebar-link sidebar-link-dark" style="background:#5A5A5E;">
+        <span style="flex:1;font-weight:600;">Open</span>
+        <span style="font-size:11px;color:#AEAEB2;">29</span>
       </div>
     </div>
 
@@ -203,14 +200,14 @@
       </div>
     </div>
     <div style="background:#fff;border:1px solid #eee;border-radius:8px;padding:10px;">
-      <div style="font-weight:700;margin-bottom:6px;color:#aaa;font-size:10px;text-transform:uppercase;">State Colors (dark)</div>
+      <div style="font-weight:700;margin-bottom:6px;color:#aaa;font-size:10px;text-transform:uppercase;">Colours (light → dark)</div>
       <div style="display:flex;flex-direction:column;gap:3px;color:#333;">
-        <div>Priority &nbsp;&nbsp; <span style="color:#E8900A;">■</span> → <span style="color:#F5A623;">■</span> #F5A623</div>
-        <div>Open &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <span style="color:#3B82C4;">■</span> → <span style="color:#5B9FE0;">■</span> #5B9FE0</div>
-        <div>Pending &nbsp;&nbsp; <span style="color:#B59A00;">■</span> → <span style="color:#D4B800;">■</span> #D4B800</div>
-        <div>Closed &nbsp;&nbsp;&nbsp; <span style="color:#4A9E6A;">■</span> → <span style="color:#5DC389;">■</span> #5DC389</div>
-        <div>Graveyard &nbsp;<span style="color:#8C7058;">■</span> → <span style="color:#A8896C;">■</span> #A8896C</div>
-        <div>Due Soon &nbsp; <span style="color:#D94F47;">■</span> → <span style="color:#F06B63;">■</span> #F06B63</div>
+        <div>Today <span style="color:#E8900A;">■</span> → <span style="color:#F5A623;">■</span> #F5A623</div>
+        <div>Done <span style="color:#3E8659;">■</span> → <span style="color:#5DC389;">■</span> #5DC389</div>
+        <div>Due <span style="color:#C23A32;">■</span> → <span style="color:#FF9C95;">■</span> #FF9C95</div>
+        <div>Neutral icon <span style="color:#616161;">■</span> → <span style="color:#C9C9CE;">■</span> #C9C9CE</div>
+        <div>Neutral fill <span style="color:#E0E0E0;">■</span> → <span style="color:#5A5A5E;">■</span> #5A5A5E</div>
+        <div>Selected <span style="color:#424242;">■</span> → <span style="color:#EEEEEE;">■</span> #EEEEEE</div>
       </div>
     </div>
   </div>

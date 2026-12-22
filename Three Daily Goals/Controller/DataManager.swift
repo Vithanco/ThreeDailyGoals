@@ -962,11 +962,11 @@ public final class DataManager {
     }
 
     /// Close button for task items
-    func closeButton(item: TaskItem) -> some View {
+    func closeButton(item: TaskItem, title: LocalizedStringKey = "Close") -> some View {
         Button(action: { [self] in
             move(task: item, to: .closed)
         }) {
-            Label("Close", systemImage: imgClosed)
+            Label(title, systemImage: imgClosed)
         }
         .help("Close the task")
         .accessibilityIdentifier("closeButton")

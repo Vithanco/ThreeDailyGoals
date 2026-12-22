@@ -35,42 +35,36 @@ extension Color {
         public static let tertiaryBackground: Color = .clear
     #endif
 
+    // Orange is today, green is done, red is due; everything else is grey.
     public static let priority = Color.adaptive(light: Color(hex: "#E8900A"), dark: Color(hex: "#F5A623"))
-    public static let open = Color.adaptive(light: Color(hex: "#3B82C4"), dark: Color(hex: "#5B9FE0"))
-    public static let pendingResponse = Color.adaptive(light: Color(hex: "#B59A00"), dark: Color(hex: "#D4B800"))
-    public static let closed = Color.adaptive(light: Color(hex: "#4A9E6A"), dark: Color(hex: "#5DC389"))
-    public static let dead = Color.adaptive(light: Color(hex: "#8C7058"), dark: Color(hex: "#A8896C"))
-    public static let dueSoon = Color.adaptive(light: Color(hex: "#D94F47"), dark: Color(hex: "#F06B63"))
+    public static let closed = Color.adaptive(light: Color(hex: "#3E8659"), dark: Color(hex: "#5DC389"))
+    public static let dueSoon = Color.adaptive(light: Color(hex: "#C23A32"), dark: Color(hex: "#FF9C95"))
 
-    /// Brand accent (Tailwind orange-600) — distinct from `.priority` (system orange).
+    /// Text and icons on solid `priority`; white isn't readable there.
+    public static let onPriority = Color(hex: "#1C1C1E")
+
+    public static let listBgPriority = Color.adaptive(light: Color(hex: "#FFF8EE"), dark: Color(hex: "#33291A"))
+    public static let listBorderPriority = Color.adaptive(light: Color(hex: "#F3D9AE"), dark: Color(hex: "#6B5225"))
+
+    public static let neutralIcon = Color.adaptive(light: Color(hex: "#616161"), dark: Color(hex: "#C9C9CE"))
+    public static let neutralFill = Color.adaptive(light: Color(hex: "#E0E0E0"), dark: Color(hex: "#5A5A5E"))
+    public static let selectedFill = Color.adaptive(light: Color(hex: "#424242"), dark: Color(hex: "#EEEEEE"))
+    public static let onSelected = Color.adaptive(light: Color(hex: "#FFFFFF"), dark: Color(hex: "#1C1C1E"))
+
+    public static let cardFill = Color.adaptive(light: neutral50, dark: neutral800)
+    public static let cardBorder = Color.adaptive(light: neutral200, dark: neutral700)
+
+    public static let openTaskFill = Color.adaptive(light: neutral200, dark: neutral800)
+    /// `neutralFill` would vanish on the light row
+    public static let openTaskEmptySquare = Color.adaptive(light: .white, dark: neutralFill)
+
+    /// Brand orange for logo, website and marketing. The app's interface uses `priority`.
     public static let accent = Color(hex: "#EA580C")
 
-    /// Warm cream — App Store screenshot base (#FFF9F1).
+    /// App Store screenshot base
     public static let marketingCream = Color(hex: "#FFF9F1")
-    /// Near-black — geometric accent in marketing materials (#111111).
+    /// Accent in marketing materials
     public static let marketingBlack = Color(hex: "#111111")
-
-    // MARK: - List background tints (light mode)
-
-    public static let listBgPriority = Color(hex: "#FFF8EE")
-    public static let listBgOpen = Color(hex: "#EEF4FF")
-    public static let listBgPending = Color(hex: "#FFFBEE")
-    public static let listBgClosed = Color(hex: "#EEFFF3")
-    public static let listBgDead = Color(hex: "#F5F0EA")
-
-    // MARK: - Energy-Effort Matrix Colors (Muted/Toned Down)
-
-    /// Q1: High Energy & Big Task - Deep Work (Soft lavender)
-    public static let eemDeepWork = Color(hex: "#B4A5D5")
-
-    /// Q2: Low Energy & Big Task - Steady Progress (Soft teal)
-    public static let eemSteadyProgress = Color(hex: "#7BB8BA")
-
-    /// Q3: High Energy & Small Task - Sprint Tasks (Soft coral/peach)
-    public static let eemSprintTasks = Color(hex: "#F4A89A")
-
-    /// Q4: Low Energy & Small Task - Easy Wins (Soft mint)
-    public static let eemEasyWins = Color(hex: "#A8D5BA")
 
     /// A `Color` that resolves to `light` in light mode and `dark` in dark mode.
     public static func adaptive(light: Color, dark: Color) -> Color {

@@ -12,8 +12,6 @@ import tdgCoreMain
 private struct ListLabel: View {
     let whichList: TaskItemState
     @Environment(DataManager.self) private var dataManager
-    @Environment(CloudPreferences.self) private var preferences
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(UIStateManager.self) private var uiState
     @Environment(\.usesColumnLayout) private var usesColumnLayout
 
@@ -31,18 +29,12 @@ private struct ListLabel: View {
         return whichList.section.asText
     }
 
-    var count: Text {
-        return Text(tasks.count.description)
+    private var visibleCount: Int? {
+        whichList.showCount && !tasks.isEmpty ? tasks.count : nil
     }
 
-    // Enhanced list icons using the new semantic icons
     private var listIcon: String {
         return whichList.imageName
-    }
-
-    // List-specific colors
-    private var listColor: Color {
-        return whichList.color
     }
 
     // Only the column layout shows a selected list
@@ -50,81 +42,55 @@ private struct ListLabel: View {
         return usesColumnLayout && uiState.whichList == whichList
     }
 
-    private var verticalPadding: CGFloat {
-        return usesColumnLayout ? 12.0 : 4.0
-    }
-
-    // Stronger background and shadow for standout effect
-    private var cardBackground: LinearGradient {
-        let base = colorScheme == .dark ? Color.neutral800 : Color.neutral50
-        let highlight = colorScheme == .dark ? Color.neutral700 : Color.white.opacity(0.7)
-        return LinearGradient(
-            gradient: Gradient(colors: [highlight, base]),
-            startPoint: .topLeading, endPoint: .bottomTrailing
-        )
-    }
-
-    private var cardShadow: Color {
-        colorScheme == .dark ? .black.opacity(0.23) : .black.opacity(0.18)
-    }
-
     var body: some View {
-        HStack(spacing: 0) {
-            // Accent bar for visual pop
-            RoundedRectangle(cornerRadius: 5)
-                .fill(listColor)
-                .frame(width: 5)
-                .shadow(color: listColor.opacity(0.2), radius: isSelected ? 5 : 3, x: 0, y: 0)
-                .padding(.vertical, 6)
-                .padding(.trailing, 12)
-
-            HStack(spacing: 12) {
-                // Single semantic list icon with color
-                Image(systemName: listIcon)
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(listColor)
-                    .frame(width: 28, height: 28)
-
-                // List name only (removed duplicate count)
-                name
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(colorScheme == .dark ? .primary : Color.black)
-
-                Spacer()
-
-                // Enhanced count badge
-                if whichList.showCount && tasks.count > 0 {
-                    Text(tasks.count.description)
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(listColor)
-                        .clipShape(Capsule())
+        SingleView {
+            if usesColumnLayout {
+                HStack(spacing: ColumnRow.spacing) {
+                    Image(systemName: listIcon)
+                        .foregroundStyle(whichList.color)
+                        .frame(width: ColumnRow.iconWidth)
+                    Text(whichList.section.text)
+                        .fontWeight(isSelected ? .semibold : .regular)
+                    Spacer()
+                    if let visibleCount {
+                        Text(visibleCount, format: .number)
+                            .monospacedDigit()
+                            .foregroundStyle(isSelected ? Color.primary : Color.secondary)
+                    }
                 }
+                .columnRow(fill: isSelected ? .neutralFill : .clear)
+            } else {
+                HStack(spacing: 12) {
+                    Image(systemName: listIcon)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(whichList.color)
+                        .frame(width: 28, height: 28)
+
+                    name
+                        .font(.subheadline)
+                        .fontWeight(.medium)
+                        .foregroundStyle(Color.primary)
+
+                    Spacer()
+
+                    if let visibleCount {
+                        Text(visibleCount, format: .number)
+                            .font(.subheadline)
+                            .monospacedDigit()
+                            .foregroundStyle(Color.secondary)
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 4)
+                .background(Color.cardFill, in: .rect(cornerRadius: 12))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(Color.cardBorder, lineWidth: 1)
+                )
+                .contentShape(.rect(cornerRadius: 12))
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, verticalPadding)
         }
-        .background(
-            RoundedRectangle(cornerRadius: 14)
-                .fill(cardBackground)
-                .shadow(
-                    color: cardShadow,
-                    radius: isSelected ? 8 : 6,
-                    x: 0,
-                    y: 3
-                )
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 14)
-                .stroke(
-                    isSelected ? listColor : (colorScheme == .dark ? Color.neutral700 : Color.neutral200),
-                    lineWidth: isSelected ? 3 : 1.2
-                )
-        )
-        .scaleEffect(isSelected ? 1.035 : 1.0)
-        .animation(.spring(response: 0.3, dampingFraction: 0.75), value: isSelected)
+        .animation(.easeOut(duration: 0.15), value: isSelected)
         .accessibilityIdentifier(whichList.getLinkedListAccessibilityIdentifier)
         .dropDestination(for: String.self) { items, location in
             for item in items.compactMap({ dataManager.findTask(withUuidString: $0) }) {
@@ -140,18 +106,18 @@ struct LinkToList: View {
     @State var whichList: TaskItemState
     @Environment(UIStateManager.self) private var uiState
     @Environment(DataManager.self) private var dataManager
-    @Environment(CloudPreferences.self) private var preferences
     @Environment(\.usesColumnLayout) private var usesColumnLayout
 
     var body: some View {
         SingleView {
             if usesColumnLayout {
                 Button(action: {
-                    uiState.select(which: whichList, item: dataManager.list(which: whichList).first)
+                    uiState.select(which: whichList, item: dataManager.list(which: whichList).first(where: uiState.listFilter.matches))
                 }) {
                     ListLabel(whichList: whichList)
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(uiState.whichList == whichList ? .isSelected : [])
             } else {
                 NavigationLink(value: CompactDestination.list(whichList)) {
                     ListLabel(whichList: whichList)

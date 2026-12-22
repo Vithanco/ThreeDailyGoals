@@ -1,83 +1,44 @@
 <!DOCTYPE html>
-<!-- @dsCard group="Components" name="Components — Streak & Compass Check" subtitle="Streak widget and compass check step list" viewport="700x400" -->
+<!-- @dsCard group="Components" name="Components — Streak & Compass Check" subtitle="Before and after today's Compass Check" viewport="700x460" -->
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
 <link rel="stylesheet" href="../colors_and_type.css"/>
 <style>
-  body { font-family: var(--font-sans); background: #f5f5f5; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
-  .section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #aaa; }
-
-  .streak-widget {
-    background: #FAFAFA; border: 0.5px solid #EEEEEE;
-    border-radius: 8px; padding: 12px 14px;
-    box-shadow: rgba(0,0,0,0.02) 0px 1px 2px;
-    display: flex; flex-direction: column; gap: 10px; max-width: 320px;
-  }
-  .streak-row { display: flex; align-items: center; gap: 6px; font-size: 14px; }
-  .streak-count { font-weight: 700; font-size: 16px; }
-  .flame { font-size: 16px; }
-  .streak-label { font-weight: 500; color: #333; }
-  .check-icon { font-size: 16px; }
-  .btn-compass { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: #FF9500; color: #fff; border: none; border-radius: 6px; font-size: 13px; font-weight: 500; align-self: center; }
-
-  .compass-step {
-    background: #fff; border: 1px solid #EEEEEE; border-radius: 10px;
-    padding: 10px 14px; display: flex; align-items: center; gap: 10px;
-    box-shadow: rgba(0,0,0,0.05) 0px 2px 6px; max-width: 320px;
-  }
-  .step-icon { font-size: 20px; width: 28px; text-align: center; }
-  .step-text { display: flex; flex-direction: column; gap: 2px; }
-  .step-title { font-size: 13px; font-weight: 600; color: #111; }
-  .step-desc { font-size: 11px; color: #888; }
-  .step-badge { margin-left: auto; font-size: 10px; background: #EEEEEE; padding: 2px 6px; border-radius: 20px; color: #666; }
-  .step-done { background: rgba(52,199,89,0.08); border-color: rgba(52,199,89,0.3); }
-  .step-done .step-title { color: #1A7A35; }
+  body { font-family: var(--font-sans); background: var(--bg-primary); color: var(--fg1); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; }
+  .section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg2); }
+  .note { font-size: 13px; color: var(--fg2); max-width: 560px; line-height: 1.45; }
+  .box { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 12px; width: 280px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; text-align: center; }
+  .btn { border: 1px solid var(--color-neutral-600); background: var(--bg-primary); border-radius: 6px; padding: 6px 12px; font-weight: 500; }
+  .btn.solid { background: var(--color-state-priority); border-color: transparent; color: var(--color-on-priority); }
+  .plain { width: 280px; display: flex; flex-direction: column; gap: 8px; }
+  .plain .solid { text-align: center; font-size: 13px; font-weight: 600; } .plain .quiet { color: var(--fg2); }
 </style>
 </head>
 <body>
-  <div class="section-title">Streak Widget</div>
-  <div class="streak-widget">
-    <div class="streak-row">
-      <span class="streak-count">14</span>
-      <span class="flame">🔥</span>
-      <span class="streak-label">Today:</span>
-      <span class="check-icon" style="color:#007AFF;">○</span>
-    </div>
-    <button class="btn-compass">⊕ Start Compass Check Now</button>
+  <div class="row">
+    <div><div class="section-title">Mac and iPad: still to do</div>
+    <div class="plain"><div class="tdg-row quiet"><span style="color:var(--color-state-priority)">▲</span><span class="name">14 days in a row</span></div><div class="btn solid">Start Compass Check</div></div></div>
+    <div><div class="section-title">Mac and iPad: done for today</div>
+    <div class="plain"><div class="tdg-row"><span style="color:var(--color-state-priority)">▲</span><span class="name">14 days in a row</span><span style="color:var(--color-state-closed)">✓</span><span class="quiet">Checked</span></div></div></div>
   </div>
-
-  <div class="section-title" style="margin-top:4px;">Compass Check Steps</div>
-  <div class="compass-step step-done">
-    <div class="step-icon">✓</div>
-    <div class="step-text">
-      <div class="step-title">Review Priorities</div>
-      <div class="step-desc">Check yesterday's goals</div>
+  <div class="row">
+    <div><div class="section-title">iPhone: still to do</div>
+    <div class="box">
+      <div class="status"><b>14</b> <span style="color:var(--color-state-priority)">▲</span> Today: <span style="color:var(--color-neutral-icon)">◷</span></div>
+      <div class="btn solid">Start Compass Check Now</div>
+      <div class="btn">New Task</div>
     </div>
-    <div class="step-badge">done</div>
-  </div>
-  <div class="compass-step" style="border-left: 3px solid #FF9500;">
-    <div class="step-icon">⚡</div>
-    <div class="step-text">
-      <div class="step-title">Categorize Tasks</div>
-      <div class="step-desc">Energy-Effort Matrix</div>
     </div>
-    <div class="step-badge" style="background:rgba(255,149,0,0.15);color:#B05A00;">active</div>
-  </div>
-  <div class="compass-step" style="opacity:0.5;">
-    <div class="step-icon">📦</div>
-    <div class="step-text">
-      <div class="step-title">Kill Stale Tasks</div>
-      <div class="step-desc">Archive tasks untouched 30+ days</div>
+    <div><div class="section-title">iPhone: done for today</div>
+    <div class="box">
+      <div class="status"><b>14</b> <span style="color:var(--color-state-priority)">▲</span> Today: <span style="color:var(--color-state-closed)">✓</span></div>
+      <div class="btn">Start Compass Check Now</div>
+      <div class="btn">New Task</div>
     </div>
-    <div class="step-badge">3 tasks</div>
-  </div>
-  <div class="compass-step" style="opacity:0.5;">
-    <div class="step-icon">★</div>
-    <div class="step-text">
-      <div class="step-title">Plan the Day</div>
-      <div class="step-desc">Pick your three daily goals</div>
     </div>
   </div>
+  <div class="note">Start Compass Check is the only solid button, and only until it is done. The flame stands for the streak icon.</div>
 </body>
 </html>

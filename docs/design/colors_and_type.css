@@ -38,26 +38,21 @@
   --color-neutral-700:     #616161;
   --color-neutral-800:     #424242;
 
-  /* Task State Colors — muted/softened from raw system defaults */
-  --color-state-priority:  #E8900A;   /* orange, distinct from brand #EA580C */
-  --color-state-open:      #3B82C4;   /* muted blue    (was system #007AFF) */
-  --color-state-pending:   #B59A00;   /* muted gold    (was system #FFCC00) */
-  --color-state-closed:    #4A9E6A;   /* muted green   (was system #34C759) */
-  --color-state-dead:      #8C7058;   /* muted brown   (was system #A2845E) */
-  --color-state-due-soon:  #D94F47;   /* muted red     (was system #FF3B30) */
+  /* The app's three colours: orange is today, green is done, red is due. Everything else is grey. */
+  --color-state-priority:  #E8900A;   /* today: goals and Compass Check; distinct from brand #EA580C */
+  --color-on-priority:     #1C1C1E;   /* text and icons on solid orange, light and dark; white isn't readable */
+  --color-state-closed:    #3E8659;   /* done */
+  --color-state-due-soon:  #C23A32;   /* due */
 
-  /* List container background tints (light mode only) */
-  --color-list-bg-priority: #FFF8EE;
-  --color-list-bg-open:     #EEF4FF;
-  --color-list-bg-pending:  #FFFBEE;
-  --color-list-bg-closed:   #EEFFF3;
-  --color-list-bg-dead:     #F5F0EA;
+  /* Today's Goals, the only tinted area */
+  --color-list-bg-priority:     #FFF8EE;
+  --color-list-border-priority: #F3D9AE;
 
-  /* Energy-Effort Matrix (muted pastels) */
-  --color-eem-deep-work:       #B4A5D5;  /* soft lavender — High Energy, Big Task */
-  --color-eem-steady-progress: #7BB8BA;  /* soft teal — Low Energy, Big Task */
-  --color-eem-sprint-tasks:    #F4A89A;  /* soft coral — High Energy, Small Task */
-  --color-eem-easy-wins:       #A8D5BA;  /* soft mint — Low Energy, Small Task */
+  /* Greys that carry everything else */
+  --color-neutral-icon:    #616161;   /* list and energy icons, active square of the energy grid */
+  --color-neutral-fill:    #E0E0E0;   /* tag chips, energy tiles, empty squares, selected list */
+  --color-selected:        #424242;   /* selected tags and energy buttons */
+  --color-on-selected:     #FFFFFF;
 }
 
 /* ─── SEMANTIC COLOR VARS ─────────────────────────────────────────────────── */
@@ -71,6 +66,8 @@
   --bg-secondary:   var(--color-neutral-50);
   --bg-tertiary:    var(--color-neutral-100);
   --bg-card:        var(--color-neutral-50);
+  --bg-row-open:    var(--color-neutral-200);   /* open task in its list; red due dates stay readable on it */
+  --grid-row-open:  var(--color-bg);            /* empty squares of its energy grid */
 
   --border-subtle:  var(--color-neutral-200);
   --border-medium:  rgba(123, 123, 123, 0.5);
@@ -84,7 +81,7 @@
  * Sources:
  *   - App: ColorRelated.swift (neutral800 cards, neutral700 borders in dark)
  *   - App: TaskAsLine.swift, ListView.swift (cardBackground, cardBorder, listBackground)
- *   - State colors: lifted to be lighter/more saturated for dark bg contrast
+ *   - Orange, green and red: lifted for contrast on dark backgrounds
  */
 @media (prefers-color-scheme: dark) {
   :root {
@@ -92,13 +89,17 @@
     --color-fg:   #FFFFFF;
     --color-bg:   #111111;   /* near-black, not pure black */
 
-    /* Task state colors — lighter/more saturated for dark bg */
-    --color-state-priority:  #F5A623;   /* brighter orange for dark bg */
-    --color-state-open:      #5B9FE0;   /* lighter blue */
-    --color-state-pending:   #D4B800;   /* brighter gold */
-    --color-state-closed:    #5DC389;   /* lighter green */
-    --color-state-dead:      #A8896C;   /* lighter brown */
-    --color-state-due-soon:  #F06B63;   /* lighter red */
+    --color-state-priority:  #F5A623;
+    --color-state-closed:    #5DC389;
+    --color-state-due-soon:  #FF9C95;
+
+    --color-list-bg-priority:     #33291A;
+    --color-list-border-priority: #6B5225;
+
+    --color-neutral-icon:    #C9C9CE;
+    --color-neutral-fill:    #5A5A5E;
+    --color-selected:        #EEEEEE;
+    --color-on-selected:     #1C1C1E;
   }
 
   /* Flip semantic surface vars — matches app's dark mode card/border choices */
@@ -112,6 +113,8 @@
     --bg-secondary:  #1C1C1E;   /* grouped bg (iOS dark) */
     --bg-tertiary:   #2C2C2E;   /* elevated surface */
     --bg-card:       #424242;   /* neutral800 — matches app's cardBackground dark */
+    --bg-row-open:   var(--color-neutral-800);
+    --grid-row-open: var(--color-neutral-fill);
 
     --border-subtle: #616161;   /* neutral700 — matches app's cardBorder dark */
     --border-medium: rgba(255, 255, 255, 0.12);
@@ -238,7 +241,23 @@ body, .tdg-body {
 .tdg-h2 { font-size: var(--h2-size); line-height: var(--h2-lh); font-weight: var(--h2-weight); }
 .tdg-h3 { font-size: var(--h3-size); line-height: var(--h3-lh); font-weight: var(--h3-weight); }
 
-/* Task cards */
+/* Plain row — lists, goals and tasks on Mac and iPad */
+.tdg-row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;             /* 44pt on iPad */
+  padding: 6px 10px;
+  border-radius: var(--radius-lg);
+  font-size: var(--text-sm);    /* SwiftUI .body on the Mac */
+}
+.tdg-row .ico { width: 16px; text-align: center; }
+.tdg-row .name { flex: 1; }
+.tdg-row.selected-list { background: var(--color-neutral-fill); font-weight: var(--weight-semibold); }
+.tdg-row.open-task { background: var(--bg-row-open); }
+
+/* Task cards — iPhone and widgets */
 .tdg-task-card {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
@@ -257,13 +276,11 @@ body, .tdg-body {
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
 }
-.tdg-state-priority  { background: rgba(232,144,10,0.16); color: #8C5500; }
-.tdg-state-open      { background: rgba(59,130,196,0.15); color: #1E5A99; }
-.tdg-state-pending   { background: rgba(181,154,0,0.15);  color: #7A6200; }
-.tdg-state-closed    { background: rgba(74,158,106,0.15); color: #2A6B45; }
-.tdg-state-dead      { background: rgba(140,112,88,0.15); color: #5E4427; }
+.tdg-state-badge     { background: var(--color-neutral-fill); color: var(--fg1); }
+.tdg-state-badge .icon { color: var(--color-neutral-icon); }
+.tdg-state-priority .icon { color: var(--color-state-priority); }
 
-/* CTA Button */
+/* CTA Button (website). In the app, only Start Compass Check is solid, in --color-state-priority. */
 .tdg-btn-primary {
   display: inline-flex;
   align-items: center;
@@ -285,19 +302,63 @@ body, .tdg-body {
 .tdg-tag {
   display: inline-block;
   padding: 2px 8px;
-  background: rgba(234, 88, 12, 0.1);
-  color: #B84509;
+  background: var(--color-neutral-fill);
+  color: var(--fg1);
   border-radius: var(--radius-md);
   font-size: 12px;              /* SwiftUI .caption */
   font-weight: var(--weight-medium);
 }
 .tdg-tag.selected {
-  background: var(--accent);
-  color: var(--accent-fg);
+  background: var(--color-selected);
+  color: var(--color-on-selected);
 }
-@media (prefers-color-scheme: dark) {
-  .tdg-tag:not(.selected) { color: rgba(234, 88, 12, 0.9); }
+
+/* Energy filter button — one per Energy-Effort Matrix quadrant, in a 2×2 grid above the tag chips */
+.tdg-energy-filter {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
 }
+.tdg-energy-filter button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;             /* 44pt on touch devices */
+  padding: 4px 8px 4px 4px;
+  background: var(--bg-card);
+  color: var(--fg1);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;              /* SwiftUI .footnote */
+  font-weight: var(--weight-medium);
+  text-align: left;
+}
+.tdg-energy-filter button .icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: var(--color-neutral-fill);
+  color: var(--color-neutral-icon);
+}
+.tdg-energy-filter button .name { flex: 1; }
+.tdg-energy-filter button[aria-pressed="true"] {
+  background: var(--color-selected);
+  color: var(--color-on-selected);
+  border-color: var(--color-selected);
+}
+.tdg-energy-filter button[aria-pressed="true"] .icon {
+  background: none;
+  color: inherit;
+}
+
+/* Mac and iPad: plain rows, no card or tile */
+.tdg-energy-filter.plain { gap: 2px; }
+.tdg-energy-filter.plain button { min-height: 32px; padding: 0 10px; gap: 10px; border: 0; border-radius: var(--radius-lg); font-weight: 400; }
+.tdg-energy-filter.plain button[aria-pressed="false"] { background: none; }
+.tdg-energy-filter.plain button .icon { width: 16px; height: 16px; background: none; }
 
 /* Blockquote */
 .tdg-blockquote {

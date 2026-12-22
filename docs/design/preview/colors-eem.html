@@ -1,47 +1,26 @@
 <!DOCTYPE html>
-<!-- @dsCard group="Colors" name="Colors — Energy-Effort Matrix" subtitle="4 muted pastel quadrant colors" viewport="700x240" -->
+<!-- @dsCard group="Colors" name="Colors — Energy-Effort Matrix" subtitle="Quadrants without colour" viewport="700x240" -->
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
 <link rel="stylesheet" href="../colors_and_type.css"/>
 <style>
-  body { font-family: var(--font-sans); background: #fff; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  body { font-family: var(--font-sans); background: var(--bg-primary); color: var(--fg1); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; }
+  .section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg2); }
+  .note { font-size: 13px; color: var(--fg2); max-width: 560px; line-height: 1.45; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 500px; }
-  .cell { border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
-  .cell-label { font-size: 13px; font-weight: 700; color: #222; }
-  .cell-sub { font-size: 11px; color: #555; }
-  .cell-hex { font-size: 9px; color: #888; font-family: monospace; margin-top: 4px; }
-  .section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #999; }
-  .axis-label { font-size: 10px; color: #aaa; text-align: center; font-weight: 500; }
+  .cell { border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; background: var(--color-neutral-fill); font-size: 13px; }
 </style>
 </head>
 <body>
-  <div class="section-title">Energy-Effort Matrix Colors</div>
-  <div style="display:flex;gap:4px;align-items:center;font-size:10px;color:#aaa;max-width:500px;justify-content:space-between;padding:0 0 2px 0;">
-    <span style="flex:1;text-align:center;">← Big Task</span>
-    <span style="flex:1;text-align:center;">Small Task →</span>
-  </div>
+  <div class="section-title">Energy-Effort Matrix</div>
   <div class="grid">
-    <div class="cell" style="background:#B4A5D5;">
-      <div class="cell-label">Deep Work</div>
-      <div class="cell-sub">High Energy · Big Task</div>
-      <div class="cell-hex">#B4A5D5 — soft lavender</div>
-    </div>
-    <div class="cell" style="background:#F4A89A;">
-      <div class="cell-label">Sprint Tasks</div>
-      <div class="cell-sub">High Energy · Small Task</div>
-      <div class="cell-hex">#F4A89A — soft coral</div>
-    </div>
-    <div class="cell" style="background:#7BB8BA;">
-      <div class="cell-label">Steady Progress</div>
-      <div class="cell-sub">Low Energy · Big Task</div>
-      <div class="cell-hex">#7BB8BA — soft teal</div>
-    </div>
-    <div class="cell" style="background:#A8D5BA;">
-      <div class="cell-label">Easy Wins</div>
-      <div class="cell-sub">Low Energy · Small Task</div>
-      <div class="cell-hex">#A8D5BA — soft mint</div>
-    </div>
+    <div class="cell"><b>Deep Work</b><span>High energy, big task</span></div>
+    <div class="cell"><b>Steady Progress</b><span>Low energy, big task</span></div>
+    <div class="cell"><b>Sprint Tasks</b><span>High energy, small task</span></div>
+    <div class="cell"><b>Easy Wins</b><span>Low energy, small task</span></div>
   </div>
+  <div class="note">Icon, name and place in the grid tell the quadrants apart: high energy left, big tasks on top.</div>
 </body>
 </html>

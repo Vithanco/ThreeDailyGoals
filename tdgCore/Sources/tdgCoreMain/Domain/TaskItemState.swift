@@ -41,26 +41,9 @@ extension TaskItemState {
         }
     }
 
-    // List-specific colors
+    /// Only today's goals have a colour; icon and name tell the other lists apart
     public var color: Color {
-        switch self {
-        case .priority: return Color.priority
-        case .open: return Color.open
-        case .pendingResponse: return Color.pendingResponse
-        case .closed: return Color.closed
-        case .dead: return Color.dead
-        }
-    }
-
-    /// Pastel background tint used by the list container in light mode.
-    public var listBackgroundTint: Color {
-        switch self {
-        case .priority: return Color.listBgPriority
-        case .open: return Color.listBgOpen
-        case .pendingResponse: return Color.listBgPending
-        case .closed: return Color.listBgClosed
-        case .dead: return Color.listBgDead
-        }
+        self == .priority ? .priority : .neutralIcon
     }
 
     public var imageName: String {
@@ -129,11 +112,5 @@ extension TaskItemState {
 
     var stateColorMedium: Color {
         return color.opacity(0.3)
-    }
-}
-
-extension TaskItem {
-    var color: Color {
-        return self.state.color
     }
 }
