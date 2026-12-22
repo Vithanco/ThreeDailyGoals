@@ -8,10 +8,16 @@
 
 /* Begin PBXBuildFile section */
 		00D20BF04F60442BA2955F24 /* ColumnRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDDD9BDE33C847EFBB3A5DEA /* ColumnRow.swift */; };
-		17393821291B91B5A4DD393A /* TaskShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FD58F4F28647DCCC9346D97 /* TaskShortcuts.swift */; };
 		0C57165311984D79950BB2C8 /* TodaysGoalsHint.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9616E051B9E44FEA3F977A3 /* TodaysGoalsHint.swift */; };
+		17393821291B91B5A4DD393A /* TaskShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FD58F4F28647DCCC9346D97 /* TaskShortcuts.swift */; };
+		1DEE01A1BDBA170F15FFE219 /* CompassCheckList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C4D1CF21657A0A01A507560 /* CompassCheckList.swift */; };
+		26A0959EF86970B552CB40D6 /* CompassCheckFinishView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB6F3F651EB18FD3CE8708C2 /* CompassCheckFinishView.swift */; };
+		27EA07B834BAAB88CA21C0AC /* CompassCheckProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D8E2DA7A983C796F26EE7DC /* CompassCheckProgress.swift */; };
 		295421C82F2B0824EA07E019 /* EnergyFilterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D35675498607956C89AF46C /* EnergyFilterView.swift */; };
+		5E78D84EFB4320FDE67AD2C4 /* TagManagement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DF72864F09883D0D6FBEDA5 /* TagManagement.swift */; };
+		71696A5D2A49509EED6C8288 /* CompassCheckStepLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 208AF08961D509DA1DF72CE3 /* CompassCheckStepLayout.swift */; };
 		76258B38D4556308DC5DA797 /* UnsortedTasksNote.swift in Sources */ = {isa = PBXBuildFile; fileRef = C91000B101A1826097E120A3 /* UnsortedTasksNote.swift */; };
+		78A74F84D404D9554C1C8368 /* TestSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A812459D1605E4FC9721683F /* TestSettings.swift */; };
 		7F0EAB6C2EB5E8BF00BBD5C2 /* TestFileEnhancer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F0EAB6B2EB5E8BF00BBD5C2 /* TestFileEnhancer.swift */; };
 		7F0EAB742EB621A100BBD5C2 /* AppTips.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F0EAB732EB621A100BBD5C2 /* AppTips.swift */; };
 		7F0EAB782EB765DD00BBD5C2 /* StatsDialogButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F0EAB772EB765DD00BBD5C2 /* StatsDialogButton.swift */; };
@@ -32,7 +38,6 @@
 		7F2F0AB62E52E30700461679 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7F2F0AB52E52E30700461679 /* SwiftUI.framework */; };
 		7F2FD1BB2E63829300F7BC2F /* NewItemProducer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F2FD1BA2E63828A00F7BC2F /* NewItemProducer.swift */; };
 		7F378E6C2D3995BE001A5C9D /* TestListHeaders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F378E6B2D3995B4001A5C9D /* TestListHeaders.swift */; };
-		7F3FACBF2E89AE310021AFAA /* CompassCheckStepsPreferencesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F3FACBE2E89AE310021AFAA /* CompassCheckStepsPreferencesView.swift */; };
 		7F48FD282E8399790089827F /* TestWidgetURLHandling.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F48FD272E8399790089827F /* TestWidgetURLHandling.swift */; };
 		7F48FD2B2E84F50B0089827F /* TestSwipeButtonStates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F48FD2A2E84F50B0089827F /* TestSwipeButtonStates.swift */; };
 		7F48FD2C2E84F50B0089827F /* TestDeleteButtonVisibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F48FD292E84F50B0089827F /* TestDeleteButtonVisibility.swift */; };
@@ -80,7 +85,6 @@
 		7FC676A72E7060B900C41568 /* TestCompassCheckSynchronization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FC676A62E7060B900C41568 /* TestCompassCheckSynchronization.swift */; };
 		7FC676A92E706AB900C41568 /* TestCompassCheckSteps.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FC676A82E706AB900C41568 /* TestCompassCheckSteps.swift */; };
 		7FC676B32E706B7900C41568 /* CompassCheckStep.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FC676AA2E706B7900C41568 /* CompassCheckStep.swift */; };
-		27EA07B834BAAB88CA21C0AC /* CompassCheckProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D8E2DA7A983C796F26EE7DC /* CompassCheckProgress.swift */; };
 		7FC676BC2E70B76200C41568 /* TestCompassCheckFlexibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FC676BB2E70B76200C41568 /* TestCompassCheckFlexibility.swift */; };
 		7FC75D492E790233007A436A /* TestShareFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FC75D452E790233007A436A /* TestShareFlow.swift */; };
 		7FC75D522E793946007A436A /* TestShareExtensionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FC75D502E793946007A436A /* TestShareExtensionView.swift */; };
@@ -110,8 +114,10 @@
 		AABB00022F0200060000SRCH /* SearchResultsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABB00012F0200060000SRCH /* SearchResultsView.swift */; };
 		AB0511A0000000000000A001 /* TaskPreviewCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0511B0000000000000B001 /* TaskPreviewCard.swift */; };
 		AB0511A0000000000000A002 /* TestTaskPreviewCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0511B0000000000000B002 /* TestTaskPreviewCard.swift */; };
-		DCB93D5208EC479C853A8074 /* TestShownTask.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23DC6795CAFE472E961A3968 /* TestShownTask.swift */; };
+		B1B399CD402243B56C6EC804 /* CompassCheckReviewList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E2D8404C7D14758D88D3098 /* CompassCheckReviewList.swift */; };
 		C3A7FF0C0534C2F3AFA15272 /* TestCompassCheckRedesign.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F8F4A97A68887EC0CAE49E5 /* TestCompassCheckRedesign.swift */; };
+		CD7E5F173DE8C27DCE06A3DF /* CompassDial.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46025BAA5A0ADD837446BC07 /* CompassDial.swift */; };
+		DCB93D5208EC479C853A8074 /* TestShownTask.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23DC6795CAFE472E961A3968 /* TestShownTask.swift */; };
 		E51142922B342E3C00AB6E05 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E51142752B33768300AB6E05 /* WidgetKit.framework */; };
 		E51142932B342E3C00AB6E05 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E51142772B33768300AB6E05 /* SwiftUI.framework */; };
 		E51142962B342E3C00AB6E05 /* Three_Daily_Goals__Widget_Bundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = E51142952B342E3C00AB6E05 /* Three_Daily_Goals__Widget_Bundle.swift */; };
@@ -141,11 +147,6 @@
 		E5ADEDD32B318B8800F0EA9C /* ListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5ADEDD22B318B8800F0EA9C /* ListView.swift */; };
 		E5ADEDD52B318C1100F0EA9C /* LinkToList.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5ADEDD42B318C1100F0EA9C /* LinkToList.swift */; };
 		E5B003102B31FE4900A90F8D /* CompassCheckDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5B0030F2B31FE4900A90F8D /* CompassCheckDialog.swift */; };
-		26A0959EF86970B552CB40D6 /* CompassCheckFinishView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB6F3F651EB18FD3CE8708C2 /* CompassCheckFinishView.swift */; };
-		B1B399CD402243B56C6EC804 /* CompassCheckReviewList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E2D8404C7D14758D88D3098 /* CompassCheckReviewList.swift */; };
-		1DEE01A1BDBA170F15FFE219 /* CompassCheckList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C4D1CF21657A0A01A507560 /* CompassCheckList.swift */; };
-		71696A5D2A49509EED6C8288 /* CompassCheckStepLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 208AF08961D509DA1DF72CE3 /* CompassCheckStepLayout.swift */; };
-		CD7E5F173DE8C27DCE06A3DF /* CompassDial.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46025BAA5A0ADD837446BC07 /* CompassDial.swift */; };
 		E5B376B12B78984200E66FAD /* AppLauncher.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5B376B02B78984200E66FAD /* AppLauncher.swift */; };
 		E5B376B62B7B551600E66FAD /* TestTaskItems.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5B376B52B7B551600E66FAD /* TestTaskItems.swift */; };
 		E5C0F7A52C69E48A00D8F5A1 /* UITestBase.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5C0F7A42C69E48A00D8F5A1 /* UITestBase.swift */; };
@@ -162,6 +163,8 @@
 		E5FFC5C12B6A72FB00C9D60B /* CompassCheckPendingResponses.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5FFC5C02B6A72FB00C9D60B /* CompassCheckPendingResponses.swift */; };
 		E5FFC5C32B6A73A900C9D60B /* CompassCheckInformView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5FFC5C22B6A73A900C9D60B /* CompassCheckInformView.swift */; };
 		E5FFC5C52B6A7A1600C9D60B /* CompassCheckNextPriorities.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5FFC5C42B6A7A1600C9D60B /* CompassCheckNextPriorities.swift */; };
+		E85D185A883B7B59E6CE681F /* SettingsRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DC4B86719C36EB4C2D1F11D /* SettingsRows.swift */; };
+		F4B8EC18CB03AF44A1D6425B /* TagEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0800CE0E8A871F1E12AB8623 /* TagEditor.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -330,8 +333,16 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0800CE0E8A871F1E12AB8623 /* TagEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagEditor.swift; sourceTree = "<group>"; };
+		0E2D8404C7D14758D88D3098 /* CompassCheckReviewList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompassCheckReviewList.swift; sourceTree = "<group>"; };
+		208AF08961D509DA1DF72CE3 /* CompassCheckStepLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompassCheckStepLayout.swift; sourceTree = "<group>"; };
 		23DC6795CAFE472E961A3968 /* TestShownTask.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestShownTask.swift; sourceTree = "<group>"; };
+		2DC4B86719C36EB4C2D1F11D /* SettingsRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsRows.swift; sourceTree = "<group>"; };
+		2DF72864F09883D0D6FBEDA5 /* TagManagement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagManagement.swift; sourceTree = "<group>"; };
+		46025BAA5A0ADD837446BC07 /* CompassDial.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompassDial.swift; sourceTree = "<group>"; };
+		4C4D1CF21657A0A01A507560 /* CompassCheckList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompassCheckList.swift; sourceTree = "<group>"; };
 		4F8F4A97A68887EC0CAE49E5 /* TestCompassCheckRedesign.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestCompassCheckRedesign.swift; sourceTree = "<group>"; };
+		5D8E2DA7A983C796F26EE7DC /* CompassCheckProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompassCheckProgress.swift; sourceTree = "<group>"; };
 		6D35675498607956C89AF46C /* EnergyFilterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnergyFilterView.swift; sourceTree = "<group>"; };
 		7F0EAB6B2EB5E8BF00BBD5C2 /* TestFileEnhancer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestFileEnhancer.swift; sourceTree = "<group>"; };
 		7F0EAB732EB621A100BBD5C2 /* AppTips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTips.swift; sourceTree = "<group>"; };
@@ -360,7 +371,6 @@
 		7F2F0AB52E52E30700461679 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		7F2FD1BA2E63828A00F7BC2F /* NewItemProducer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewItemProducer.swift; sourceTree = "<group>"; };
 		7F378E6B2D3995B4001A5C9D /* TestListHeaders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestListHeaders.swift; sourceTree = "<group>"; };
-		7F3FACBE2E89AE310021AFAA /* CompassCheckStepsPreferencesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompassCheckStepsPreferencesView.swift; sourceTree = "<group>"; };
 		7F48FD272E8399790089827F /* TestWidgetURLHandling.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestWidgetURLHandling.swift; sourceTree = "<group>"; };
 		7F48FD292E84F50B0089827F /* TestDeleteButtonVisibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestDeleteButtonVisibility.swift; sourceTree = "<group>"; };
 		7F48FD2A2E84F50B0089827F /* TestSwipeButtonStates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestSwipeButtonStates.swift; sourceTree = "<group>"; };
@@ -400,7 +410,6 @@
 		7FC676A62E7060B900C41568 /* TestCompassCheckSynchronization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestCompassCheckSynchronization.swift; sourceTree = "<group>"; };
 		7FC676A82E706AB900C41568 /* TestCompassCheckSteps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestCompassCheckSteps.swift; sourceTree = "<group>"; };
 		7FC676AA2E706B7900C41568 /* CompassCheckStep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompassCheckStep.swift; sourceTree = "<group>"; };
-		5D8E2DA7A983C796F26EE7DC /* CompassCheckProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompassCheckProgress.swift; sourceTree = "<group>"; };
 		7FC676BB2E70B76200C41568 /* TestCompassCheckFlexibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestCompassCheckFlexibility.swift; sourceTree = "<group>"; };
 		7FC75D452E790233007A436A /* TestShareFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestShareFlow.swift; sourceTree = "<group>"; };
 		7FC75D502E793946007A436A /* TestShareExtensionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestShareExtensionView.swift; sourceTree = "<group>"; };
@@ -425,12 +434,14 @@
 		7FECEC1D2E6613FB00E02234 /* TestTimestampFix.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestTimestampFix.swift; sourceTree = "<group>"; };
 		7FECEC1E2E6613FB00E02234 /* TestTouchWithDescription.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestTouchWithDescription.swift; sourceTree = "<group>"; };
 		7FPHOTO22EF0000000000002 /* TestPhotoAttachments.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestPhotoAttachments.swift; sourceTree = "<group>"; };
+		9FD58F4F28647DCCC9346D97 /* TaskShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskShortcuts.swift; sourceTree = "<group>"; };
+		A812459D1605E4FC9721683F /* TestSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestSettings.swift; sourceTree = "<group>"; };
 		AABB00012F0200060000SRCH /* SearchResultsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchResultsView.swift; sourceTree = "<group>"; };
 		AB0511B0000000000000B001 /* TaskPreviewCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskPreviewCard.swift; sourceTree = "<group>"; };
 		AB0511B0000000000000B002 /* TestTaskPreviewCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestTaskPreviewCard.swift; sourceTree = "<group>"; };
+		BB6F3F651EB18FD3CE8708C2 /* CompassCheckFinishView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompassCheckFinishView.swift; sourceTree = "<group>"; };
 		C91000B101A1826097E120A3 /* UnsortedTasksNote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnsortedTasksNote.swift; sourceTree = "<group>"; };
 		DDDD9BDE33C847EFBB3A5DEA /* ColumnRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColumnRow.swift; sourceTree = "<group>"; };
-		9FD58F4F28647DCCC9346D97 /* TaskShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskShortcuts.swift; sourceTree = "<group>"; };
 		E51142752B33768300AB6E05 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = /System/Library/Frameworks/WidgetKit.framework; sourceTree = "<absolute>"; };
 		E51142772B33768300AB6E05 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = /System/Library/Frameworks/SwiftUI.framework; sourceTree = "<absolute>"; };
 		E51142912B342E3C00AB6E05 /* Three Daily Goals Widget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "Three Daily Goals Widget.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -466,11 +477,6 @@
 		E5ADEDD22B318B8800F0EA9C /* ListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListView.swift; sourceTree = "<group>"; };
 		E5ADEDD42B318C1100F0EA9C /* LinkToList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkToList.swift; sourceTree = "<group>"; };
 		E5B0030F2B31FE4900A90F8D /* CompassCheckDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompassCheckDialog.swift; sourceTree = "<group>"; };
-		BB6F3F651EB18FD3CE8708C2 /* CompassCheckFinishView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompassCheckFinishView.swift; sourceTree = "<group>"; };
-		0E2D8404C7D14758D88D3098 /* CompassCheckReviewList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompassCheckReviewList.swift; sourceTree = "<group>"; };
-		4C4D1CF21657A0A01A507560 /* CompassCheckList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompassCheckList.swift; sourceTree = "<group>"; };
-		208AF08961D509DA1DF72CE3 /* CompassCheckStepLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompassCheckStepLayout.swift; sourceTree = "<group>"; };
-		46025BAA5A0ADD837446BC07 /* CompassDial.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompassDial.swift; sourceTree = "<group>"; };
 		E5B376B02B78984200E66FAD /* AppLauncher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLauncher.swift; sourceTree = "<group>"; };
 		E5B376B52B7B551600E66FAD /* TestTaskItems.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestTaskItems.swift; sourceTree = "<group>"; };
 		E5C0F7A42C69E48A00D8F5A1 /* UITestBase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestBase.swift; sourceTree = "<group>"; };
@@ -706,10 +712,11 @@
 		E53C13122B6BECB400E51553 /* Preferences */ = {
 			isa = PBXGroup;
 			children = (
-				7F3FACBE2E89AE310021AFAA /* CompassCheckStepsPreferencesView.swift */,
 				7FC1BA542E811FAF007E1E2D /* DebugPreferencesView.swift */,
 				E5278A392B658FB90020C83D /* PreferencesView.swift */,
 				E53C13132B6BED3B00E51553 /* CompassCheckPreferencesView.swift */,
+				2DC4B86719C36EB4C2D1F11D /* SettingsRows.swift */,
+				0800CE0E8A871F1E12AB8623 /* TagEditor.swift */,
 				7F8C88AC2BF3E7D1005ACAF4 /* TagsPreferencesView.swift */,
 				7FCC100100000000GNPREF1 /* GeneralPreferencesView.swift */,
 				7FA1D0D22F9E4B1000C3A5E1 /* AIClientsPreferencesView.swift */,
@@ -828,6 +835,7 @@
 				7FCC0007000000000000A001 /* TestWidgetRefresh.swift */,
 				7FCC000500000000000LAYT2 /* TestLayoutSwitch.swift */,
 				23DC6795CAFE472E961A3968 /* TestShownTask.swift */,
+				A812459D1605E4FC9721683F /* TestSettings.swift */,
 				4F8F4A97A68887EC0CAE49E5 /* TestCompassCheckRedesign.swift */,
 			);
 			path = "Three Daily GoalsTests";
@@ -879,6 +887,7 @@
 			isa = PBXGroup;
 			children = (
 				7FC676AA2E706B7900C41568 /* CompassCheckStep.swift */,
+				2DF72864F09883D0D6FBEDA5 /* TagManagement.swift */,
 				5D8E2DA7A983C796F26EE7DC /* CompassCheckProgress.swift */,
 				7FC676B22E706B7900C41568 /* CompassCheckSteps */,
 				E57C31AF2B724B2700943EA1 /* PushNotification.swift */,
@@ -1394,7 +1403,6 @@
 				7F160E872E5AE3F9006ABEEE /* UIStateManager.swift in Sources */,
 				7F160E892E5AE6DF006ABEEE /* DataManager.swift in Sources */,
 				E5E8B3962B7744E0003300C3 /* CompactMainView.swift in Sources */,
-				7F3FACBF2E89AE310021AFAA /* CompassCheckStepsPreferencesView.swift in Sources */,
 				7F2FD1BB2E63829300F7BC2F /* NewItemProducer.swift in Sources */,
 				E582D0B82B2E13E30006DD5D /* TaskItemView.swift in Sources */,
 				E5FEC7F62B4BF0D4007BE890 /* Toolbar.swift in Sources */,
@@ -1412,6 +1420,7 @@
 				7F63C5A82EDF3D5C00881791 /* CompassCheckEnergyEffortMatrix.swift in Sources */,
 				E5FFC5C52B6A7A1600C9D60B /* CompassCheckNextPriorities.swift in Sources */,
 				7FC676B32E706B7900C41568 /* CompassCheckStep.swift in Sources */,
+				5E78D84EFB4320FDE67AD2C4 /* TagManagement.swift in Sources */,
 				27EA07B834BAAB88CA21C0AC /* CompassCheckProgress.swift in Sources */,
 				E5278A3A2B658FB90020C83D /* PreferencesView.swift in Sources */,
 				E5ADEDD52B318C1100F0EA9C /* LinkToList.swift in Sources */,
@@ -1420,6 +1429,8 @@
 				E51142B52B35ABB900AB6E05 /* LinkToTask.swift in Sources */,
 				E5E8B3942B77442F003300C3 /* RegularMainView.swift in Sources */,
 				7F2D67612C2BC13D00C893B3 /* CompassCheckPlanDay.swift in Sources */,
+				E85D185A883B7B59E6CE681F /* SettingsRows.swift in Sources */,
+				F4B8EC18CB03AF44A1D6425B /* TagEditor.swift in Sources */,
 				7F8C88AD2BF3E7D1005ACAF4 /* TagsPreferencesView.swift in Sources */,
 				7FCC100200000000GNPREF2 /* GeneralPreferencesView.swift in Sources */,
 				7FA1D0D32F9E4B1000C3A5E1 /* AIClientsPreferencesView.swift in Sources */,
@@ -1494,6 +1505,7 @@
 				7FCC0008000000000000A001 /* TestWidgetRefresh.swift in Sources */,
 				7FCC000600000000000LAYT2 /* TestLayoutSwitch.swift in Sources */,
 				DCB93D5208EC479C853A8074 /* TestShownTask.swift in Sources */,
+				78A74F84D404D9554C1C8368 /* TestSettings.swift in Sources */,
 				C3A7FF0C0534C2F3AFA15272 /* TestCompassCheckRedesign.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

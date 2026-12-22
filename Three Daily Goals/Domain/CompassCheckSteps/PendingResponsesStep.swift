@@ -11,8 +11,8 @@ import tdgCoreMain
 
 public struct PendingResponsesStep: @MainActor CompassCheckStep {
     public let id: String = "pending"
-    public let name: String = "Pending Responses"
-    public let description: String = "Review and close tasks that are waiting for responses from others."
+    public let name: String = "Still waiting?"
+    public let description: String = "Go through Pending Response"
     public let isSilent: Bool = false
 
     @ViewBuilder

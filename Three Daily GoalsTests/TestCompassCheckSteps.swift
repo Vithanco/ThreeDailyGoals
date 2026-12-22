@@ -838,7 +838,7 @@ struct TestCompassCheckSteps {
 
         // Verify step properties
         #expect(graveyardStep.id == "moveToGraveyard")
-        #expect(graveyardStep.name == "Move unused Tasks to Graveyard")
+        #expect(graveyardStep.name == "Let old tasks go")
         #expect(graveyardStep.isSilent == true)
         #expect(graveyardStep.isApplicable(dataManager: dataManager, timeProvider: timeProvider) == true)
 
@@ -1213,28 +1213,28 @@ struct TestCompassCheckSteps {
         let conflictingTagsLoader: TestDataLoader = { timeProvider in
             var tasks: [TaskItem] = []
 
-            // Task with both urgent and non-urgent tags
+            // Task with both high-energy and low-energy tags
             let conflictingTask1 = TaskItem(title: "Conflicting Task 1")
             conflictingTask1.state = .open
-            conflictingTask1.tags = ["urgent", "non-urgent", "work"]
+            conflictingTask1.tags = ["high-energy", "low-energy", "work"]
             tasks.append(conflictingTask1)
 
-            // Task with both important and non-important tags
+            // Task with both big-task and small-task tags
             let conflictingTask2 = TaskItem(title: "Conflicting Task 2")
             conflictingTask2.state = .priority
-            conflictingTask2.tags = ["important", "non-important", "private"]
+            conflictingTask2.tags = ["big-task", "small-task", "private"]
             tasks.append(conflictingTask2)
 
             // Task with conflicts in both dimensions
             let conflictingTask3 = TaskItem(title: "Conflicting Task 3")
             conflictingTask3.state = .open
-            conflictingTask3.tags = ["urgent", "non-urgent", "important", "non-important"]
+            conflictingTask3.tags = ["high-energy", "low-energy", "big-task", "small-task"]
             tasks.append(conflictingTask3)
 
             // Task with no conflicts
             let normalTask = TaskItem(title: "Normal Task")
             normalTask.state = .open
-            normalTask.tags = ["urgent", "important", "work"]
+            normalTask.tags = ["high-energy", "big-task", "work"]
             tasks.append(normalTask)
 
             return tasks
@@ -1257,40 +1257,40 @@ struct TestCompassCheckSteps {
         let task3 = dataManager.allTasks.first { $0.title == "Conflicting Task 3" }
         let task4 = dataManager.allTasks.first { $0.title == "Normal Task" }
 
-        #expect(task1?.tags.contains("urgent") == true)
-        #expect(task1?.tags.contains("non-urgent") == true)
+        #expect(task1?.tags.contains("high-energy") == true)
+        #expect(task1?.tags.contains("low-energy") == true)
 
-        #expect(task2?.tags.contains("important") == true)
-        #expect(task2?.tags.contains("non-important") == true)
+        #expect(task2?.tags.contains("big-task") == true)
+        #expect(task2?.tags.contains("small-task") == true)
 
-        #expect(task3?.tags.contains("urgent") == true)
-        #expect(task3?.tags.contains("non-urgent") == true)
-        #expect(task3?.tags.contains("important") == true)
-        #expect(task3?.tags.contains("non-important") == true)
+        #expect(task3?.tags.contains("high-energy") == true)
+        #expect(task3?.tags.contains("low-energy") == true)
+        #expect(task3?.tags.contains("big-task") == true)
+        #expect(task3?.tags.contains("small-task") == true)
 
         // Execute the step
         step.act(dataManager: dataManager, timeProvider: timeProvider, preferences: appComponents.preferences)
 
         // Verify conflicts are resolved
-        // Task 1: both urgent and non-urgent should be removed
-        #expect(task1?.tags.contains("urgent") == false)
-        #expect(task1?.tags.contains("non-urgent") == false)
+        // Task 1: both high-energy and low-energy should be removed
+        #expect(task1?.tags.contains("high-energy") == false)
+        #expect(task1?.tags.contains("low-energy") == false)
         #expect(task1?.tags.contains("work") == true)  // Other tags preserved
 
-        // Task 2: both important and non-important should be removed
-        #expect(task2?.tags.contains("important") == false)
-        #expect(task2?.tags.contains("non-important") == false)
+        // Task 2: both big-task and small-task should be removed
+        #expect(task2?.tags.contains("big-task") == false)
+        #expect(task2?.tags.contains("small-task") == false)
         #expect(task2?.tags.contains("private") == true)  // Other tags preserved
 
         // Task 3: all conflicting tags should be removed
-        #expect(task3?.tags.contains("urgent") == false)
-        #expect(task3?.tags.contains("non-urgent") == false)
-        #expect(task3?.tags.contains("important") == false)
-        #expect(task3?.tags.contains("non-important") == false)
+        #expect(task3?.tags.contains("high-energy") == false)
+        #expect(task3?.tags.contains("low-energy") == false)
+        #expect(task3?.tags.contains("big-task") == false)
+        #expect(task3?.tags.contains("small-task") == false)
 
         // Task 4: non-conflicting tags should remain unchanged
-        #expect(task4?.tags.contains("urgent") == true)
-        #expect(task4?.tags.contains("important") == true)
+        #expect(task4?.tags.contains("high-energy") == true)
+        #expect(task4?.tags.contains("big-task") == true)
         #expect(task4?.tags.contains("work") == true)
     }
 }

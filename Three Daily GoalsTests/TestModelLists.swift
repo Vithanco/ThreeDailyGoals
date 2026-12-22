@@ -11,16 +11,6 @@ import Testing
 @testable import Three_Daily_Goals
 @testable import tdgCoreMain
 
-extension Dictionary where Value: Numeric {
-    var total: Value {
-        var result = Value.zero
-        for key in keys {
-            result += self[key] ?? .zero
-        }
-        return result
-    }
-}
-
 @Suite
 struct TestModelLists {
 
@@ -93,8 +83,8 @@ struct TestModelLists {
         #expect(!deadTask.isActive)
         deadTask.addTag(testTag2)
 
-        let stats = model.dataManager.statsForTags(tag: testTag2)
-        #expect(stats.total == 1, "\(stats.debugDescription)")
+        let usage = model.dataManager.allTasks.tagUsage.first { $0.name == testTag2 }
+        #expect(usage == TagUsage(name: testTag2, active: 0, finished: 1))
 
         #expect(!model.dataManager.activeTags.contains(testTag2))
         #expect(model.dataManager.allTags.contains(testTag2))

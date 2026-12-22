@@ -1,72 +1,89 @@
+//
+//  GeneralPreferencesView.swift
+//  Three Daily Goals
+//
+
 import SwiftUI
 import tdgCoreMain
 
 struct GeneralPreferencesView: View {
-    @Environment(CloudPreferences.self) private var preferences
-    @State private var prefixInput: String = ""
+    var body: some View {
+        Form {
+            GeneralPreferencesSections()
+        }
+        .formStyle(.grouped)
+    }
+}
 
-    private var exampleShortId: String {
-        let sampleHex = "A1B2C3D4"
-        let validated = ShortIdHelper.validatePrefix(prefixInput)
-        return "\(validated)-\(sampleHex)"
+struct GeneralPreferencesSections: View {
+    var body: some View {
+        GraveyardSection()
+        ShortIdSection()
+    }
+}
+
+private struct GraveyardSection: View {
+    @Environment(CloudPreferences.self) private var preferences
+    private let step = MoveToGraveyardStep()
+
+    var body: some View {
+        @Bindable var preferences = preferences
+
+        Section {
+            StepToggle(step: step)
+            LabeledContent("After") {
+                HStack {
+                    Text("^[\(preferences.expiryAfter) day](inflect: true)").monospacedDigit()
+                    Stepper("After", value: $preferences.expiryAfter, in: 30...1040, step: 10)
+                        .labelsHidden()
+                }
+            }
+            .disabled(!preferences.isCompassCheckStepEnabled(stepId: step.id))
+        } header: {
+            Text("Graveyard")
+        } footer: {
+            SettingsFooter("This happens during your Compass Check.")
+        }
+    }
+}
+
+private struct ShortIdSection: View {
+    @Environment(CloudPreferences.self) private var preferences
+    @State private var prefix = ""
+
+    private var example: String {
+        let id = UUID(uuid: (0xA1, 0xB2, 0xC3, 0xD4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+        return ShortIdHelper.shortId(from: id, prefix: ShortIdHelper.validatePrefix(prefix))
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 20) {
-                HStack {
-                    Image(systemName: imgGearshapeFill)
-                        .foregroundStyle(Color.priority)
-                        .font(.title2)
-                    Text("General Preferences")
-                        .font(.title2)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(Color.priority)
-                }
-                .padding(.bottom, 10)
-
-                GroupBox {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Short ID Prefix")
-                            .font(.headline)
-
-                        Text("Tasks get a short identifier like **\(exampleShortId)** for use in commit messages, AI tools, and cross-references. The prefix distinguishes this installation from others (e.g. personal vs. business).")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-
-                        HStack {
-                            TextField("Prefix", text: $prefixInput)
-                                .textFieldStyle(.roundedBorder)
-                                .frame(maxWidth: 120)
-                                .autocorrectionDisabled()
-                            #if os(iOS)
-                                .textInputAutocapitalization(.characters)
-                            #endif
-                                .onChange(of: prefixInput) { _, newValue in
-                                    let validated = ShortIdHelper.validatePrefix(newValue)
-                                    if validated != preferences.shortIdPrefix {
-                                        preferences.shortIdPrefix = validated
-                                    }
-                                }
-
-                            Text("→  \(exampleShortId)")
-                                .font(.body.monospaced())
-                                .foregroundStyle(.secondary)
-                        }
-
-                        Text("2–5 letters, automatically uppercased. Default: \(ShortIdHelper.defaultPrefix)")
-                            .font(.caption)
-                            .foregroundStyle(.tertiary)
-                    }
-                    .padding(5)
-                } label: {
-                    Label("Short ID", systemImage: imgSearch)
-                }
+        Section {
+            LabeledContent("Prefix") {
+                TextField("Prefix", text: $prefix)
+                    .labelsHidden()
+                    .multilineTextAlignment(.trailing)
+                    .frame(maxWidth: 100)
+                    .autocorrectionDisabled()
+                    #if os(iOS)
+                        .textInputAutocapitalization(.characters)
+                    #endif
             }
-            .padding(20)
+            LabeledContent("Example") {
+                Text(example).monospaced()
+            }
+        } header: {
+            Text("Short ID")
+        } footer: {
+            SettingsFooter(
+                "A short name for each task, for commit messages and AI tools. Use 2 to 5 letters, and different ones at work and at home."
+            )
         }
-        .onAppear {
-            prefixInput = preferences.shortIdPrefix
+        .onAppear { prefix = preferences.shortIdPrefix }
+        .onChange(of: prefix) { _, newValue in
+            let validated = ShortIdHelper.validatePrefix(newValue)
+            if validated != preferences.shortIdPrefix {
+                preferences.shortIdPrefix = validated
+            }
         }
     }
 }

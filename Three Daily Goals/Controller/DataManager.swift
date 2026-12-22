@@ -803,28 +803,6 @@ public final class DataManager {
         return try? modelContext.fetch(FetchDescriptor<TaskItem>())
     }
 
-    /// Add tags to multiple tasks
-    func batchAddTags(_ tags: [String], to tasks: [TaskItem]) {
-        let toBeAdded = tags.map { $0.lowercased().trimmingCharacters(in: .whitespacesAndNewlines) }
-        for task in tasks {
-            let currentTags = Set(task.tags)
-            let newTags = currentTags.union(toBeAdded)
-            task.tags = Array(newTags)
-        }
-        save()
-    }
-
-    /// Remove tags from multiple tasks
-    func batchRemoveTags(_ tags: [String], from tasks: [TaskItem]) {
-        for task in tasks {
-            let currentTags = Set(task.tags)
-            let lowercaseTags = tags.map { $0.lowercased() }
-            let remainingTags = currentTags.subtracting(lowercaseTags)
-            task.tags = Array(remainingTags)
-        }
-        save()
-    }
-
     // MARK: - Tag Management
 
     /// Get all tags from tasks
@@ -837,30 +815,10 @@ public final class DataManager {
         return result
     }
 
-    /// Get statistics for a specific tag across all states
-    func statsForTags(tag: String) -> [TaskItemState: Int] {
-        var result: [TaskItemState: Int] = [:]
-        for state in TaskItemState.allCases {
-            result[state] = statsForTags(tag: tag, which: state)
-        }
-        return result
-    }
-
-    /// Get count of tasks with a specific tag in a specific state
-    func statsForTags(tag: String, which state: TaskItemState) -> Int {
-        let list = self.list(which: state)
-        var result = 0
-        for item in list where item.tags.contains(tag) {
-            result += 1
-        }
-        return result
-    }
-
     /// Exchange one tag for another across all tasks
     func exchangeTag(from: String, to: String) {
-        let lowercaseTo = to.lowercased()
-        for item in allTasks {
-            item.tags = item.tags.map { $0 == from ? lowercaseTo : $0 }
+        for item in allTasks where item.tags.contains(from) {
+            item.tags = item.tags.map { $0 == from ? to : $0 }
         }
         save()
     }
@@ -870,7 +828,7 @@ public final class DataManager {
         if tag.isEmpty {
             return
         }
-        for item in allTasks {
+        for item in allTasks where item.tags.contains(tag) {
             item.tags = item.tags.filter { $0 != tag }
         }
         save()

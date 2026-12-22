@@ -95,23 +95,17 @@ public enum EnergyEffortQuadrant: String, CaseIterable, Identifiable {
         }
     }
 
-    public static let allTags = Set(allCases.flatMap(\.tags))
+    /// A sorted task has exactly one tag of each pair
+    public static let opposites: [Set<String>] = [0, 1].map { position in
+        Set(allCases.map { $0.tags[position] })
+    }
+
+    public static let allTags = Set(opposites.joined())
 
     /// Initialize from a task's existing tags
     public static func from(task: TaskItem) -> EnergyEffortQuadrant? {
         let taskTags = Set(task.tags)
-
-        if taskTags.contains("high-energy") && taskTags.contains("big-task") {
-            return .highEnergyBigTask
-        } else if taskTags.contains("low-energy") && taskTags.contains("big-task") {
-            return .lowEnergyBigTask
-        } else if taskTags.contains("high-energy") && taskTags.contains("small-task") {
-            return .highEnergySmallTask
-        } else if taskTags.contains("low-energy") && taskTags.contains("small-task") {
-            return .lowEnergySmallTask
-        }
-
-        return nil
+        return allCases.first { taskTags.isSuperset(of: $0.tags) }
     }
 }
 

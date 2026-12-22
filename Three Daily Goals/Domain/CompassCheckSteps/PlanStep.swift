@@ -12,8 +12,8 @@ import tdgCoreMain
 public struct PlanStep: @MainActor CompassCheckStep {
 
     public let id: String = "plan"
-    public let name: String = "Plan Day"
-    public let description: String = "Plan your day by scheduling tasks to your calendar."
+    public let name: String = "When will you do it?"
+    public let description: String = "Put your goals into your calendar"
     public let isSilent: Bool = false
 
     @ViewBuilder

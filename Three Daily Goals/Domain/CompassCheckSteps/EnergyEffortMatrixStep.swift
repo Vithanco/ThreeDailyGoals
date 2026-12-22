@@ -13,9 +13,8 @@ import tdgCoreWidget
 @MainActor
 public struct EnergyEffortMatrixStep: @MainActor CompassCheckStep {
     public let id: String = "EnergyEffortMatrix"
-    public let name: String = "Energy-Effort Matrix"
-    public let description: String =
-        "Categorize tasks by energy required and task size (inspired by the EnergyEffort Matrix)."
+    public let name: String = "What does it take?"
+    public let description: String = "Sort new tasks by energy and size"
 
     public var isSilent: Bool {
         return false
@@ -34,11 +33,5 @@ public struct EnergyEffortMatrixStep: @MainActor CompassCheckStep {
         // Only show if there are active tasks without complete Energy-Effort tags that are old enough
         let now = timeProvider.now
         return dataManager.allTasks.contains { $0.isReadyForEnergyEffortSorting(now: now) }
-    }
-
-    @ViewBuilder
-    public func configurationView() -> AnyView? {
-        // No configuration needed for this step
-        nil as AnyView?
     }
 }

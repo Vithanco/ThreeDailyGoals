@@ -12,9 +12,8 @@ import tdgCoreMain
 @MainActor
 public struct MoveToGraveyardStep: @MainActor CompassCheckStep {
     public let id: String = "moveToGraveyard"
-    public let name: String = "Move unused Tasks to Graveyard"
-    public let description: String =
-        "Automatically moves old tasks to the graveyard after they haven't been used for a specified number of days."
+    public let name: String = "Let old tasks go"
+    public let description: String = "Tasks you haven't touched move to the Graveyard"
 
     /// This is a silent step - it executes automatically without user interaction
     public var isSilent: Bool {
@@ -41,53 +40,5 @@ public struct MoveToGraveyardStep: @MainActor CompassCheckStep {
     public func isApplicable(dataManager: DataManager, timeProvider: TimeProvider) -> Bool {
         // This step is always applicable - it can always check for old tasks
         return true
-    }
-
-    @ViewBuilder
-    public func configurationView() -> AnyView? {
-        AnyView(MoveToGraveyardConfigurationView())
-    }
-}
-
-/// Configuration view for MoveToGraveyardStep
-public struct MoveToGraveyardConfigurationView: View {
-    @Environment(CloudPreferences.self) private var preferences
-
-    public var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Expire after")
-                .font(.headline)
-                .foregroundStyle(.primary)
-
-            HStack(spacing: 8) {
-                Stepper(
-                    value: Binding(
-                        get: { preferences.expiryAfter },
-                        set: { preferences.expiryAfter = $0 }
-                    ),
-                    in: 30...1040,
-                    step: 10,
-                    label: {
-                        Text("\(preferences.expiryAfter)")
-                            .font(.title3)
-                            .fontWeight(.medium)
-                            .foregroundStyle(Color.priority)
-                            .frame(minWidth: 50, alignment: .leading)
-                    }
-                )
-
-                Text("days")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-
-                Spacer()
-            }
-
-            Text("Tasks will be moved to the graveyard after this many days of inactivity.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(nil)
-        }
-        .padding(.vertical, 4)
     }
 }

@@ -59,11 +59,7 @@ public final class CompassCheckManager {
         category: String(describing: CompassCheckManager.self)
     )
 
-    private var notificationTask: Task<Void, Never>? {
-        willSet {
-            notificationTask?.cancel()
-        }
-    }
+    private var notificationTask: Task<Void, Never>?
 
     let timer: CompassCheckTimer = .init()
 
@@ -320,8 +316,6 @@ public final class CompassCheckManager {
             uiState.showCompassCheckDialog = false
         }
 
-        timer.cancelTimer()
-
         if didFinishCompassCheck {
             preferences.recordCompassCheck()
         }
@@ -415,6 +409,16 @@ public final class CompassCheckManager {
         return result
     }
 
+    /// Unlike at launch, a time that has already passed must not open the check right after it was set.
+    var checkTimeAfterSettingsChange: Date {
+        let hasPassed = preferences.compassCheckTime < timeProvider.now
+        return hasPassed ? preferences.nextCompassCheckTime : nextRegularCompassCheckTime
+    }
+
+    func rescheduleAfterSettingsChange() {
+        setupCompassCheckNotification(when: checkTimeAfterSettingsChange)
+    }
+
     func onCCNotification() {
         discardOutdatedCheck()
 
@@ -445,16 +449,14 @@ public final class CompassCheckManager {
 
         let time = when ?? nextRegularCompassCheckTime
 
-        guard preferences.autoCompassCheckEnabled else {
-            timer.cancelTimer()
-            return
-        }
+        notificationTask?.cancel()
+        timer.cancelTimer()
 
-        guard !preferences.didCompassCheckToday else { return }
+        guard preferences.autoCompassCheckEnabled, !preferences.didCompassCheckToday else { return }
 
-        Task {
+        notificationTask = Task {
             let isAuthorized = await pushNotificationManager.checkNotificationAuthorization()
-            if isAuthorized {
+            if isAuthorized, !Task.isCancelled {
                 timer.setTimer(forWhen: time) {
                     Task {
                         do {

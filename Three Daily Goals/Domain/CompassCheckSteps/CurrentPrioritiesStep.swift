@@ -12,8 +12,8 @@ import tdgCoreMain
 @MainActor
 public struct CurrentPrioritiesStep: @MainActor CompassCheckStep {
     public let id: String = "currentPriorities"
-    public let name: String = "Review Current Priorities"
-    public let description: String = "Review your current priority tasks and move them back to the open list."
+    public let name: String = "How did today go?"
+    public let description: String = "Look back at your goals"
     public let isSilent: Bool = false
 
     @ViewBuilder

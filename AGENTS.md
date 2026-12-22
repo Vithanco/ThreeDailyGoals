@@ -128,7 +128,6 @@ public protocol CompassCheckStep: Equatable {
     func act(dataManager: DataManager, timeProvider: TimeProvider, preferences: CloudPreferences)
     func isApplicable(dataManager: DataManager, timeProvider: TimeProvider) -> Bool  // default provided
     var isSilent: Bool { get }                                                        // default provided
-    func configurationView() -> AnyView?
 }
 ```
 
@@ -291,7 +290,7 @@ ModelContext has `UndoManager` enabled. DataManager provides `undoButton` and `r
 
 **Platform-Specific UI:**
 - Compass Check: macOS uses dedicated window (`WindowGroup(id: "CompassCheckWindow")`), iOS/iPadOS use full-screen cover/sheet
-- Settings: macOS uses `Settings {}` scene, iOS/iPadOS use sheet from toolbar
+- Settings: macOS uses `Settings {}` scene with tabs (`PreferencesView`), iOS/iPadOS use a sheet with one list (`PreferencesSheet`)
 - Toolbar placement: NavigationSplitView toolbar behavior differs between macOS and iPadOS - macOS properly displays `.standardToolbar()` items, iPadOS requires explicit toolbar items on content column
 
 ### Swift 6 Compatibility
@@ -366,10 +365,10 @@ ModelContext has `UndoManager` enabled. DataManager provides `undoButton` and `r
 
 ### Adding a New Compass Check Step
 1. Create new step class conforming to `CompassCheckStep` in `Domain/CompassCheckSteps/`
-2. Implement `id`, `name`, `description`, `view(compassCheckManager:)`, `act(...)` and `configurationView()`
+2. Implement `id`, `name`, `description`, `view(compassCheckManager:)` and `act(...)`; the settings show name and description
 3. Add to `CompassCheckManager.DEFAULT_STEPS` array
 4. Create corresponding view in `Presentation/Review/` if step needs custom UI
-5. Add preference toggle in `CompassCheckStepsPreferencesView`
+5. The settings list it by itself: under Steps, or under Done for you if it is silent
 
 ### Modifying Storage Schema
 1. Copy latest schema file (e.g., SchemaV3_6.swift) to SchemaV3_7.swift
@@ -498,7 +497,7 @@ This project follows modern SwiftUI conventions and best practices. When writing
    - Attachment and Media Icons (`imgCamera`, `imgPhoto`, `imgDoc`, etc.)
    - UI Control Icons (`imgAddItem`, `imgPreferences`, `imgSparkles`, etc.)
    - Import/Export Icons (`imgExport`, `imgImport`, `imgStats`)
-   - Settings Icons (`imgListBulletClipboard`, `imgTagCircleFill`, etc.)
+   - Settings Icons (`imgAIClients`, `imgCopy`, etc.)
    - Energy-Effort Matrix Icons (`imgEemDeepWork`, `imgEemSteadyProgress`, `imgEemSprintTasks`, `imgEemEasyWins`)
    - Icon meanings (which symbol stands for which state or concept) are part of the design system; see its Iconography table
 

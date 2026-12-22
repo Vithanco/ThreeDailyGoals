@@ -130,22 +130,8 @@ extension TaskItem {
     }
 
     public func updateTags(_ newTags: [String], createComments: Bool = true) {
-        func normalize(_ s: String) -> String {
-            s.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        }
-
-        let oldRaw = self.tags
-        var seenOld = Set<String>()
-        let oldNormOrdered =
-            oldRaw
-            .map(normalize)
-            .filter { !$0.isEmpty && seenOld.insert($0).inserted }
-
-        var seenNew = Set<String>()
-        let newNormOrdered =
-            newTags
-            .map(normalize)
-            .filter { !$0.isEmpty && seenNew.insert($0).inserted }
+        let oldNormOrdered = normalizedTags(tags)
+        let newNormOrdered = normalizedTags(newTags)
 
         allTagsString = newNormOrdered.joined(separator: ",")
 
@@ -169,18 +155,11 @@ extension TaskItem {
     }
 
     public func addTag(_ newTag: String) {
-        let toBeAdded = newTag.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        var newTags = self.tags
-        newTags.append(toBeAdded)
-        updateTags(newTags, createComments: true)
-        assert(self.tags.contains(toBeAdded))
+        updateTags(tags + [newTag])
     }
 
     public func removeTag(_ oldTag: String) {
-        var newTags = self.tags
-        newTags.removeAll { $0 == oldTag.lowercased() }
-        updateTags(newTags, createComments: true)
-        assert(!self.tags.contains(oldTag.lowercased()))
+        updateTags(tags.filter { $0 != normalizedTag(oldTag) })
     }
 
     public var isEmpty: Bool {
@@ -454,9 +433,7 @@ extension TaskItem {
     /// Check if task has both Energy-Effort dimensions set
     public var hasCompleteEnergyEffortTags: Bool {
         let taskTags = Set(self.tags)
-        let hasEnergy = taskTags.contains("high-energy") || taskTags.contains("low-energy")
-        let hasSize = taskTags.contains("big-task") || taskTags.contains("small-task")
-        return hasEnergy && hasSize
+        return EnergyEffortQuadrant.opposites.allSatisfy { !taskTags.isDisjoint(with: $0) }
     }
 
     /// Apply Energy-Effort Matrix tags to the task by removing old ones and adding new ones

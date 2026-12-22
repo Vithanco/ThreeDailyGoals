@@ -37,11 +37,6 @@ public protocol CompassCheckStep: Equatable {
     /// Whether this step is silent (doesn't require user interaction)
     /// Silent steps are executed automatically without showing a UI
     var isSilent: Bool { get }
-
-    /// Configuration view for this step's settings
-    /// Returns nil if this step has no configuration options
-    @ViewBuilder
-    func configurationView() -> AnyView?
 }
 
 /// Default implementations for common functionality
@@ -61,11 +56,5 @@ extension CompassCheckStep {
         preferences: tdgCoreWidget.CloudPreferences
     ) {
         // nothing to be done
-    }
-
-    /// Default implementation: no configuration view by default
-    @ViewBuilder
-    public func configurationView() -> AnyView? {
-        nil as AnyView?
     }
 }

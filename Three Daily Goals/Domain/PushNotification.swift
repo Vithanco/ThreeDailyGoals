@@ -103,7 +103,8 @@ public final class PushNotificationManager {
 
         do {
             let granted = try await center.requestAuthorization(options: [.alert, .badge])
-            guard granted else { return }
+            // Reminders may have been switched off while waiting for the permission
+            guard granted, preferences.notificationsEnabled else { return }
 
             let content = UNMutableNotificationContent()
             content.title = "Time for the daily Compass Check!"

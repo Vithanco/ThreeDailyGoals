@@ -145,6 +145,9 @@ public func setupApp(
         mirroredStore?.updateFile()
         compassCheckManager?.onPreferencesChange()
     }
+    finalPreferences.onCheckScheduleChange = { [weak compassCheckManager] in
+        compassCheckManager?.rescheduleAfterSettingsChange()
+    }
     // Only redraws: this device may not have the tasks yet that go with another device's priorities
     finalPreferences.onWidgetDataChange = { [weak dataManager] in
         dataManager?.widgetUpdater?.reloadWidgets()

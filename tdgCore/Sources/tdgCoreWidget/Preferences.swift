@@ -166,6 +166,8 @@ final public class CloudPreferences {
     public var onExternalChange: (() -> Void)?
     /// Called after a value the widgets show changed, on this device or another one.
     public var onWidgetDataChange: (() -> Void)?
+    /// Called after the check time, auto-open or reminders changed on this device.
+    public var onCheckScheduleChange: (() -> Void)?
 
     // Cached because @Observable can't see changes inside the store
     private var _daysOfCompassCheck: Int = 0
@@ -345,13 +347,21 @@ extension CloudPreferences {
 
     public var compassCheckTime: Date {
         get {
+            access(keyPath: \.compassCheckTime)
             let compassCheckTimeHour = self.store.int(forKey: StorageKeys.compassCheckTimeHour)
             let compassCheckTimeMinute = self.store.int(forKey: StorageKeys.compassCheckTimeMinute)
             return timeProvider.todayAt(hour: compassCheckTimeHour, min: compassCheckTimeMinute)
         }
         set {
-            self.store.set(timeProvider.hour(of: newValue), forKey: StorageKeys.compassCheckTimeHour)
-            self.store.set(timeProvider.minute(of: newValue), forKey: StorageKeys.compassCheckTimeMinute)
+            let hour = timeProvider.hour(of: newValue)
+            let minute = timeProvider.minute(of: newValue)
+            let stored = compassCheckTimeComponents
+            guard hour != stored.hour || minute != stored.minute else { return }
+            withMutation(keyPath: \.compassCheckTime) {
+                store.set(hour, forKey: StorageKeys.compassCheckTimeHour)
+                store.set(minute, forKey: StorageKeys.compassCheckTimeMinute)
+            }
+            onCheckScheduleChange?()
         }
     }
 
@@ -471,7 +481,9 @@ extension CloudPreferences {
             return store.bool(forKey: StorageKeys.notificationsEnabled, default: true)
         }
         set {
+            guard newValue != notificationsEnabled else { return }
             store.set(newValue, forKey: StorageKeys.notificationsEnabled)
+            onCheckScheduleChange?()
         }
     }
 
@@ -480,7 +492,9 @@ extension CloudPreferences {
             return store.bool(forKey: StorageKeys.autoCompassCheckEnabled, default: true)
         }
         set {
+            guard newValue != autoCompassCheckEnabled else { return }
             store.set(newValue, forKey: StorageKeys.autoCompassCheckEnabled)
+            onCheckScheduleChange?()
         }
     }
 

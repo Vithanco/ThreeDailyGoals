@@ -60,12 +60,12 @@ struct ToolArguments {
         guard case .array(let elements) = value else { throw ToolError("'tags' must be a list of strings") }
         return try elements.map { element in
             guard case .string(let string) = element else { throw ToolError("'tags' must be a list of strings") }
-            return try normalizedTag(string)
+            return try validTag(string)
         }
     }
 
     func tag() throws -> String? {
-        try string("tag").map(normalizedTag)
+        try string("tag").map(validTag)
     }
 
     func state(_ allowed: [TaskItemState] = TaskItemState.allCases) throws -> TaskItemState? {
@@ -76,10 +76,8 @@ struct ToolArguments {
         return state
     }
 
-    private func normalizedTag(_ tag: String) throws -> String {
-        let normalized = tag.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        // Tags are stored as comma-separated text
-        guard !normalized.isEmpty, !normalized.contains(",") else {
+    private func validTag(_ tag: String) throws -> String {
+        guard let normalized = normalizedTag(tag) else {
             throw ToolError("Invalid tag '\(tag)'. Tags must not be empty or contain a comma")
         }
         return normalized

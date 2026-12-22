@@ -69,8 +69,8 @@ struct FullStreakView: View {
 }
 
 extension LocalizedStringKey {
-    static func daysInARow(_ days: Int) -> LocalizedStringKey {
-        "^[\(days) day](inflect: true) in a row"
+    static func streak(_ days: Int) -> LocalizedStringKey {
+        days == 0 ? "No streak yet" : "^[\(days) day](inflect: true) in a row"
     }
 }
 
@@ -79,8 +79,7 @@ struct SidebarStreakView: View {
 
     private var streakText: LocalizedStringKey {
         guard preferences.isStreakActive else { return "Compass Check" }
-        let days = preferences.daysOfCompassCheck
-        return days == 0 ? "No streak yet" : .daysInARow(days)
+        return .streak(preferences.daysOfCompassCheck)
     }
 
     private var streakIcon: String {

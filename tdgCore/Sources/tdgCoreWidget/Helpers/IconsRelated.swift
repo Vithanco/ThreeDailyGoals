@@ -72,10 +72,7 @@ public let imgImport = "square.and.arrow.down.fill"
 public let imgStats = "chart.bar.fill"
 
 // MARK: - Settings and Configuration Icons
-public let imgListBulletClipboard = "list.bullet.clipboard"
-public let imgTagCircleFill = "tag.circle.fill"
 public let imgWrenchAndScrewdriver = "wrench.and.screwdriver"
-public let imgGearshapeFill = "gearshape.fill"
 public let imgAIClients = "app.connected.to.app.below.fill"
 public let imgCopy = "doc.on.doc"
 

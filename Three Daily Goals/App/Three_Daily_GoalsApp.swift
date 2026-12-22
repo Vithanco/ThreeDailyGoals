@@ -123,12 +123,11 @@ struct Three_Daily_GoalsApp: App {
         #endif
         #if os(macOS)  // see Toolbar for iOS way
             Settings {
-                PreferencesView().frame(width: 450)
+                PreferencesView()
+                    .modelContainer(appComponents.modelContainer)
                     .environment(appComponents.preferences)
                     .environment(appComponents.dataManager)
-                    .environment(appComponents.uiState)
                     .environment(appComponents.compassCheckManager)
-                    .environment(appComponents.timeProviderWrapper)
             }
         #endif
     }

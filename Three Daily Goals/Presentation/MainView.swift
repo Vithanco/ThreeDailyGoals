@@ -127,9 +127,11 @@ struct MainView: View {
                 }
             }
         #endif
-        .sheet(isPresented: $uiState.showSettingsDialog) {
-            PreferencesSheet()
-        }
+        #if os(iOS)
+            .sheet(isPresented: $uiState.showSettingsDialog) {
+                PreferencesSheet()
+            }
+        #endif
         .sheet(isPresented: $uiState.showSelectDuringImportDialog) {
             SelectVersions(choices: uiState.selectDuringImport)
         }

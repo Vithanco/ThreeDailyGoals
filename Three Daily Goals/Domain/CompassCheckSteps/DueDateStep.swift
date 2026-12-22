@@ -11,8 +11,8 @@ import tdgCoreMain
 
 public struct DueDateStep: @MainActor CompassCheckStep {
     public let id: String = "dueDate"
-    public let name: String = "Due Date Check"
-    public let description: String = "Makes tasks that are due soon today's goals, unless they can wait."
+    public let name: String = "These are due soon"
+    public let description: String = "Make due tasks goals, unless they can wait"
     public let isSilent: Bool = false
 
     @ViewBuilder

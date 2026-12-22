@@ -27,6 +27,7 @@ This repository owns the design system. It is the source of truth for every visu
 | Tag chip (`.tdg-tag`) | `tdgCore/Sources/tdgCoreMain/Presentation/TagView.swift` |
 | Window layout (`preview/window-macos.html`) | `RegularMainView.swift` and the views in its columns |
 | Compass Check (`preview/compass-check.html`) | `Three Daily Goals/Presentation/Review/` |
+| Settings (`preview/settings.html`) | `Three Daily Goals/Presentation/Preferences/` |
 | Energy filter (`.tdg-energy-filter`) | `Three Daily Goals/Presentation/EnergyFilterView.swift` |
 
 The app uses SwiftUI Dynamic Type and HIG spacing. The px values in this folder describe the web and the previews; translate them into idiomatic SwiftUI rather than matching them pixel for pixel.
@@ -174,6 +175,17 @@ A calm daily ritual, one question at a time. See `preview/compass-check.html`.
 - **Three goal slots** stay visible while choosing. A fourth goal is possible, but no slot invites it.
 - **Narrow column**, about 520pt at most. Choosing goals puts tasks and goals side by side where there is room. iPad shows a sheet, Mac its own window.
 
+### Settings
+Plain rows in the system's grouped form. See `preview/settings.html`.
+
+- **One topic per screen:** General, Compass Check, Tags and, on the Mac, AI clients. The Mac shows them as tabs; iPhone and iPad as one list that opens into details, with General directly in the list.
+- **No headers in orange, no boxes in boxes.** The window or navigation title names the screen. The only orange is the streak flame.
+- **A setting says what it does**, in the words of the feature: the Compass Check steps carry the questions the check asks. A second line only where the name isn't enough.
+- **Steps** are what the check asks. **Done for you** is what the app does by itself.
+- **A setting stays visible** as long as anything uses it. The time belongs to opening the check and to the reminder, so it doesn't hide with either.
+- **Deleting a tag asks first** and says how many tasks it comes off. An existing name merges two tags, and the button says so before.
+- **Built-in tags** can't be renamed or deleted.
+
 ### Cards
 On iPhone, in widgets and on the website. Mac and iPad use plain rows instead.
 - `border-radius: 10–12px` (app: `clipShape(.rect(cornerRadius: 10))`)
@@ -278,7 +290,8 @@ The app exclusively uses **Apple SF Symbols** — no external icon libraries, no
 | `imgPlus` | `plus.circle.fill` | Add task |
 | `imgAdd` | `plus` | Add something to a task (link, attachment, comment) |
 | `imgTrash` | `trash` | Delete |
-| `imgPreferences` | `gearshape` | Settings |
+| `imgPreferences` | `gearshape` | Settings, and their General tab |
+| `imgTag` | `tag` | Tags |
 | `imgAIClients` | `app.connected.to.app.below.fill` | Connecting AI clients |
 | `imgCopy` | `doc.on.doc` | Copy to the clipboard |
 | `imgStats` | `chart.bar.fill` | Stats |
@@ -341,6 +354,7 @@ preview/
   components-energy-filter.html ← Energy filter below a list
   components-streak.html     ← Streak & compass check widgets
   compass-check.html         ← Every Compass Check step on iPhone and Mac, clickable
+  settings.html              ← Every settings screen on Mac and iPhone, dark mode
   window-macos.html          ← The Mac window: during the day, before the Compass Check, dark
   logo-usage.html            ← Logo usage guidelines
 

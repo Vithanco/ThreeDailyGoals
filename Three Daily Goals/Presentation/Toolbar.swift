@@ -9,16 +9,25 @@ import SwiftUI
 import tdgCoreMain
 import tdgCoreWidget
 
+private struct SettingsButtonLabel: View {
+    var body: some View {
+        Label("Settings", systemImage: imgPreferences)
+            .accessibilityIdentifier("showPreferencesButton")
+            .help("Open the settings")
+    }
+}
+
 public struct MainToolbarContent: ToolbarContent {
     @Environment(UIStateManager.self) private var uiState
     @Environment(DataManager.self) private var dataManager
 
     public var body: some ToolbarContent {
         ToolbarItem {
-            Button(action: { uiState.showPreferences() }) {
-                Label("Preferences", systemImage: imgPreferences).accessibilityIdentifier("showPreferencesButton").help(
-                    "Show Preferences Dialog")
-            }
+            #if os(macOS)
+                SettingsLink { SettingsButtonLabel() }
+            #else
+                Button(action: { uiState.showPreferences() }) { SettingsButtonLabel() }
+            #endif
         }
         // The Mac has these in its menu bar
         #if os(iOS)

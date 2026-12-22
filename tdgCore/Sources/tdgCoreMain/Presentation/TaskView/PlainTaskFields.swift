@@ -208,8 +208,7 @@ struct PlainTaskFields<LinkActions: View, AttachmentMenu: View>: View {
     }
 
     private func addTag() {
-        let tag = tagDraft.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !tag.isEmpty { item.addTag(tag) }
+        item.addTag(tagDraft.wrappedValue)
         tagDraft.wrappedValue = ""
     }
 }

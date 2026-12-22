@@ -89,4 +89,77 @@ struct TestAutoCompassCheck {
 
         #expect(app.uiState.showCompassCheckDialog == !isSettingsOpen)
     }
+
+    // MARK: - Changing the settings
+
+    private func makeAppWithPendingCheck(hour: Int) throws -> AppComponents {
+        let now = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: hour)))
+        let timeProvider = MockTimeProvider(fixedNow: now)
+        let app = setupApp(isTesting: true, timeProvider: timeProvider)
+        app.preferences.lastCompassCheck = timeProvider.getDate(daysPrior: 2)
+        app.preferences.compassCheckTime = timeProvider.todayAt(hour: 18, min: 0)
+        return app
+    }
+
+    private func replacesTimer(in app: AppComponents, _ change: (CloudPreferences) -> Void) -> Bool {
+        let outdated = Date().addingTimeInterval(3600)
+        app.compassCheckManager.timer.setTimer(forWhen: outdated) {}
+        change(app.preferences)
+        return app.compassCheckManager.timer.timer?.fireDate != outdated
+    }
+
+    @Test
+    func changingAScheduleSettingReplacesTheTimer() throws {
+        let app = try makeAppWithPendingCheck(hour: 14)
+
+        #expect(replacesTimer(in: app) { $0.compassCheckTime = app.timeProvider.todayAt(hour: 20, min: 0) })
+        #expect(replacesTimer(in: app) { $0.notificationsEnabled = false })
+        #expect(replacesTimer(in: app) { $0.autoCompassCheckEnabled = false })
+    }
+
+    @Test
+    func settingTheSameValuesKeepsTheTimer() throws {
+        let app = try makeAppWithPendingCheck(hour: 14)
+
+        #expect(
+            !replacesTimer(in: app) {
+                $0.compassCheckTime = $0.compassCheckTime
+                $0.notificationsEnabled = $0.notificationsEnabled
+                $0.autoCompassCheckEnabled = $0.autoCompassCheckEnabled
+            })
+    }
+
+    @Test
+    func newTimeLaterTodayOpensTheCheckToday() throws {
+        let app = try makeAppWithPendingCheck(hour: 14)
+        let evening = app.timeProvider.todayAt(hour: 20, min: 0)
+
+        app.preferences.compassCheckTime = evening
+
+        #expect(app.compassCheckManager.checkTimeAfterSettingsChange == evening)
+    }
+
+    @Test
+    func newTimeThatHasPassedWaitsUntilTomorrow() throws {
+        let app = try makeAppWithPendingCheck(hour: 14)
+        let morning = app.timeProvider.todayAt(hour: 9, min: 0)
+
+        app.preferences.compassCheckTime = morning
+
+        #expect(app.compassCheckManager.checkTimeAfterSettingsChange == app.timeProvider.addADay(morning))
+    }
+
+    @Test
+    func viewsNoticeANewCheckTime() async throws {
+        let app = try makeAppWithPendingCheck(hour: 14)
+
+        await confirmation { noticed in
+            withObservationTracking {
+                _ = app.preferences.compassCheckTime
+            } onChange: {
+                noticed()
+            }
+            app.preferences.compassCheckTime = app.timeProvider.todayAt(hour: 20, min: 0)
+        }
+    }
 }

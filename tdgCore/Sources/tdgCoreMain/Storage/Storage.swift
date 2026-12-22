@@ -113,7 +113,7 @@ extension Array where Element == TaskItem {
     ) -> TaskItem {
         let new = TaskItem(title: title, changedDate: changedDate, state: state)
         new.dueDate = dueDate
-        new.updateTags(tags.map { $0.lowercased() }, createComments: false)
+        new.updateTags(tags, createComments: false)
         self.append(new)
         return new
     }
@@ -322,6 +322,6 @@ public func createTestTask(
     // Create a new task item
     let task = TaskItem(title: title, changedDate: changedDate, state: state)
     task.details = details
-    task.tags = tags.map { $0.lowercased() }
+    task.tags = tags
     return task
 }

@@ -49,7 +49,7 @@ struct CompassCheckHero: View {
                 .foregroundStyle(Color.secondary)
             if preferences.daysOfCompassCheck > 0 {
                 Label {
-                    Text(.daysInARow(preferences.daysOfCompassCheck))
+                    Text(.streak(preferences.daysOfCompassCheck))
                 } icon: {
                     Image(systemName: imgStreakActive).foregroundStyle(Color.priority)
                 }

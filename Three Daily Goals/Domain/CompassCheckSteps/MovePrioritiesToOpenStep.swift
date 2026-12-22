@@ -12,8 +12,8 @@ import tdgCoreMain
 @MainActor
 public struct MovePrioritiesToOpenStep: @MainActor CompassCheckStep {
     public let id: String = "movePrioritiesToOpen"
-    public let name: String = "Move Priorities to Open"
-    public let description: String = "Automatically moves all priority tasks back to the open list."
+    public let name: String = "Start with a clean slate"
+    public let description: String = "Goals you didn't finish go back to Open"
 
     /// This is a silent step - it executes automatically without user interaction
     public var isSilent: Bool {
