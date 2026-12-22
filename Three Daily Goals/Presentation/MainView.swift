@@ -106,8 +106,9 @@ struct MainView: View {
             await dataManager.mergeDataFromCentralStorageAsync()
         }
         #if os(iOS)
-            .fullScreenCover(isPresented: $uiState.showCompassCheckDialog) {
+            .sheet(isPresented: $uiState.showCompassCheckDialog) {
                 CompassCheckDialog()
+                    .presentationSizing(.page)
                     .interactiveDismissDisabled()
             }
         #else

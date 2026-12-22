@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<!-- @dsCard group="Components" name="Compass Check" subtitle="Every step on iPhone, key steps on Mac, dark mode. Clickable." viewport="1500x3200" -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compass Check</title>
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+  body { margin: 0; padding: 40px; background: var(--bg-tertiary); }
+  h1 { font-size: var(--text-2xl); margin: 0 0 4px; }
+  h2 { font-size: var(--text-lg); margin: 48px 0 4px; }
+  .intro { color: var(--fg2); max-width: 680px; margin: 0 0 20px; }
+  .board { display: flex; flex-wrap: wrap; gap: 32px 28px; }
+  figure { margin: 0; }
+  figcaption { font-size: var(--text-sm); color: var(--fg2); margin-bottom: 8px; }
+
+  /* Tokens repeated from the dark block of colors_and_type.css, to show dark next to light */
+  .dark {
+    --color-state-priority: #F5A623; --color-state-closed: #5DC389; --color-state-due-soon: #FF9C95;
+    --color-list-bg-priority: #33291A; --color-list-border-priority: #6B5225;
+    --color-neutral-icon: #C9C9CE; --color-neutral-fill: #5A5A5E;
+    --fg1: #FFFFFF; --fg2: #AEAEB2; --bg-primary: #111111; --bg-card: #424242; --border-subtle: #616161;
+  }
+
+  /* Shell */
+  .cc { box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-primary); color: var(--fg1); line-height: 1.35; }
+  .phone { width: 340px; height: 700px; border-radius: 40px; border: 1px solid var(--border-subtle); padding-top: 22px; font-size: 15px; }
+  .mac { width: 760px; height: 580px; border-radius: 12px; border: 1px solid var(--border-subtle); box-shadow: var(--shadow-overlay); font-size: 13px; }
+  .cc button { font: inherit; color: inherit; background: none; border: 0; margin: 0; padding: 0; cursor: pointer; text-align: left; }
+  .cc button:focus-visible { outline: 2px solid var(--fg1); outline-offset: 2px; }
+  .top { flex: none; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 20px; color: var(--fg2); font-size: 13px; }
+  .top .grow { flex: 1; }
+  .cc .later { color: var(--fg2); min-height: 44px; }
+  .content { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 20px 20px; }
+  .bottom { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 20px 26px; }
+  .cc .go { flex: 1; min-height: 50px; border-radius: 12px; background: var(--color-state-priority); color: var(--color-on-priority); font-weight: 600; text-align: center; }
+  .cc .go.quiet { background: none; box-shadow: inset 0 0 0 1px var(--color-neutral-icon); color: var(--fg1); }
+  .cc .back { min-height: 50px; padding: 0 14px; color: var(--fg1); }
+  .mac .content { padding: 20px 40px; }
+  .mac .col { max-width: 480px; margin: 0 auto; }
+  .mac .bottom { padding: 14px 20px; justify-content: space-between; border-top: 1px solid var(--border-subtle); }
+  .mac .go { flex: none; min-width: 120px; min-height: 32px; border-radius: 6px; }
+  .mac .back { min-height: 32px; }
+
+  /* Step heading */
+  .q { font-size: 26px; font-weight: 700; line-height: 1.2; margin: 0 0 6px; text-wrap: balance; }
+  .hint { color: var(--fg2); margin: 0 0 20px; }
+  .mac .q { font-size: 22px; }
+
+  /* Lists: one container, thin lines */
+  .list { border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--bg-card); overflow: hidden; }
+  .mac .list { border: 0; background: none; border-radius: 0; }
+  .row { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 6px 0 12px; }
+  .mac .row { min-height: 36px; }
+  .row + .row { border-top: 1px solid var(--border-subtle); }
+  .row .name { flex: 1; padding: 8px 0; }
+  .row small { display: block; color: var(--fg2); font-size: 12px; }
+  .row.done .name { color: var(--fg2); text-decoration: line-through; }
+  .due { color: var(--color-state-due-soon); font-size: 13px; }
+  .cc .tap { display: grid; place-items: center; width: 36px; min-height: 44px; color: var(--color-neutral-icon); flex: none; }
+  .mac .tap { width: 28px; min-height: 32px; }
+  .row .tap:first-child { margin: 0 -8px 0 -9px; }
+  .mac .row .tap:first-child { margin: 0 -4px 0 -5px; }
+  .cc .tap.remove { font-size: 20px; }
+  .cc .tap.on { color: var(--color-state-priority); }
+  .cc .tap.closed { color: var(--color-state-closed); }
+  .cc .text { padding: 0 8px; min-height: 44px; color: var(--fg2); font-size: 13px; }
+  .goals { border: 1px solid var(--color-list-border-priority); background: var(--color-list-bg-priority); border-radius: 12px; overflow: hidden; }
+  .goals .row + .row { border-color: var(--color-list-border-priority); }
+  .goals .ico { color: var(--color-state-priority); display: grid; }
+  .goals .empty { color: var(--fg2); }
+  .slot { width: 18px; height: 18px; box-sizing: border-box; border: 1.5px dashed var(--color-neutral-icon); border-radius: 50%; }
+  .label { font-weight: 600; margin: 20px 0 8px; }
+  .label span { color: var(--fg2); font-weight: 400; }
+
+  /* Welcome and finish */
+  .hero { text-align: center; padding: 14px 0 22px; }
+  .hero .q { margin-top: 20px; }
+  .hero .hint { margin-bottom: 0; }
+  .streak { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; margin-top: 14px; }
+  .streak svg { color: var(--color-state-priority); }
+  .agenda .row { padding-right: 14px; }
+  .agenda .ico { color: var(--color-neutral-icon); display: grid; }
+  .agenda .n { font-variant-numeric: tabular-nums; color: var(--fg2); }
+
+  /* Matrix */
+  .one { border: 1px solid var(--border-subtle); background: var(--bg-card); border-radius: 12px; padding: 18px 16px; margin-bottom: 20px; font-size: 18px; font-weight: 600; }
+  .one small { display: block; margin-top: 4px; font-size: 13px; font-weight: 400; color: var(--fg2); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .cc .quad { box-sizing: border-box; min-height: 116px; padding: 12px; border-radius: 10px; background: var(--color-neutral-fill); display: flex; flex-direction: column; }
+  .quad .ico { color: var(--color-neutral-icon); display: flex; justify-content: space-between; margin-bottom: auto; color: var(--fg1); }
+  .quad b { font-weight: 600; }
+  .quad small { font-size: 12px; }
+  .cc .quad:hover { box-shadow: inset 0 0 0 1.5px var(--color-neutral-icon); }
+
+  /* Mac: list left, goals right */
+  .two { display: grid; grid-template-columns: 1fr 260px; gap: 32px; align-items: start; }
+  .two .label { margin-top: 0; }
+
+  /* Day plan */
+  .day { position: relative; height: 330px; margin-left: 46px; }
+  .hour { position: absolute; left: 0; right: 0; border-top: 1px solid var(--border-subtle); }
+  .hour span { position: absolute; left: -46px; top: -9px; font-size: 12px; color: var(--fg2); font-variant-numeric: tabular-nums; }
+  .ev { position: absolute; left: 6px; right: 0; box-sizing: border-box; border-radius: 6px; padding: 5px 10px; font-size: 13px; background: var(--color-neutral-fill); }
+  .ev.goal { background: var(--color-list-bg-priority); border: 1px solid var(--color-list-border-priority); }
+
+  .needle { transition: transform .45s ease; }
+  @media (prefers-reduced-motion: reduce) { .needle { transition: none; } }
+</style>
+</head>
+<body>
+<h1>Compass Check</h1>
+<p class="intro">One question per step, one strong button, and actions you can see. The dial fills by one segment per step, and its needle comes full circle when you finish. All frames are clickable, so you can start in the first one and go through the whole check.</p>
+<h2>iPhone</h2><p class="intro">On iPad the same column sits in a sheet, never edge to edge.</p>
+<div class="board" id="phones"></div>
+<h2>Mac</h2><p class="intro">Simple steps keep one narrow column. Choosing goals uses the width: tasks left, goals right.</p>
+<div class="board" id="macs"></div>
+<h2>Dark</h2>
+<div class="board" id="darks"></div>
+
+<script>
+const P = {
+  brain: 'M9 21v-3H7a2 2 0 0 1-2-2v-3l-1.6-.8L5.2 9A7.3 7.3 0 1 1 17 15v6',
+  tortoise: 'M3.5 15.5a7 7 0 0 1 14 0zM17.5 14c.4-3 4-3 4-.4c0 1.4-1.2 1.9-4 1.9M6.5 15.5V18.5M14.5 15.5V18.5',
+  bolt: 'M13 2.5L5 13.5h6L10 21.5l8.5-11.5H12.5z',
+  check: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM8 12.4l2.8 2.8L16 9.6',
+  circle: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z',
+  clock: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5.500H8',
+  calendar: 'M4 6h16v14H4zM4 10h16M8 3.500v4M16 3.500v4',
+  box: 'M3.500 5h17v4h-17zM5 9v10h14V9M10 13h4',
+  star: 'M12 3l2.700 5.900 6.300.700-4.700 4.300 1.300 6.300L12 17l-5.600 3.200 1.300-6.300L3 9.600l6.300-.700z',
+  flame: 'M12 2.500c.500 4 5.500 6 5.500 11.500a5.500 5.500 0 0 1-11 0c0-2.500 1.500-4 2.500-5c.300 1.500 1 2.200 1.700 2.500C10.500 8.500 10.500 5 12 2.500z'
+};
+const icon = (n, fill, s = 19) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+
+const QUADS = [['brain', 'Deep Work', 'High energy, big task'], ['tortoise', 'Steady Progress', 'Low energy, big task'], ['bolt', 'Sprint Tasks', 'High energy, small task'], ['check', 'Easy Wins', 'Low energy, small task']];
+const OLD = ['Try out Concept Maps', 'Add widget to home screen', 'Book the dentist'];
+const SORT = ['Transfer tasks from the old task manager', 'Read about Systems Thinking', 'Organize tasks with tags', 'Set up a daily reminder'];
+const WAIT = [['Ask about the new map style', 'Waiting for 6 days'], ['Request parking permission', 'Since yesterday']];
+const DUE = ['Tax declaration', "Return 'The Goal' to the library"];
+const STEPS = ['welcome', 'look', 'sort', 'wait', 'due', 'choose', 'plan', 'finish'];
+const LAST = STEPS.length - 1;
+
+const fresh = (step, over = {}) => ({ i: STEPS.indexOf(step), closed: new Set(), reopened: new Set(), sorted: [], goals: [...DUE], ...over });
+
+function dial(i, size) {
+  const n = LAST, r = 44, c = 2 * Math.PI * r, seg = c / n, gap = size < 60 ? 9 : 5, done = i === LAST;
+  const col = done ? 'var(--color-state-closed)' : 'var(--color-state-priority)', w = size < 60 ? 9 : 5, tip = size < 60 ? 14 : 18, half = size < 60 ? 14 : 9;
+  const arcs = [...Array(n)].map((_, k) => `<circle cx="50" cy="50" r="${r}" fill="none" stroke="${k < i ? col : 'var(--color-neutral-fill)'}" stroke-width="${w}" stroke-dasharray="${seg - gap} ${c - seg + gap}" stroke-dashoffset="${-(k * seg + gap / 2)}" transform="rotate(-90 50 50)"/>`).join('');
+  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" role="img" aria-label="${done ? 'Compass Check done' : `Step ${i} of ${n - 1}`}">${arcs}<g class="needle" style="transform-origin:50px 50px;transform:rotate(${i / n * 360}deg)"><path d="M50 ${tip}L${50 + half} 50H${50 - half}z" fill="${col}"/><path d="M50 ${100 - tip}L${50 - half} 50H${50 + half}z" fill="var(--color-neutral-icon)"/></g></svg>`;
+}
+const head = (q, h) => `<h3 class="q">${q}</h3><p class="hint">${h}</p>`;
+const tapDone = (s, t) => `<button class="tap ${s.closed.has(t) ? 'closed' : ''}" data-close="${t}" aria-label="Close ${t}">${icon(s.closed.has(t) ? 'check' : 'circle')}</button>`;
+const cls = (s, t) => `row ${s.closed.has(t) ? 'done' : ''}`;
+
+const VIEW = {
+  welcome: s => `<div class="hero">${dial(0, 132)}<h3 class="q">Ready for a look around?</h3><p class="hint">A few minutes now, a clear day after.</p><div class="streak">${icon('flame', true)} 42 days</div></div>
+    <div class="list agenda">${[['star', 'Goals to look back on', 3], ['brain', 'Tasks to sort by energy', SORT.length], ['clock', 'Waiting for a response', 2], ['calendar', 'Due soon', 2]].map(([ic, t, n]) => `<div class="row"><span class="ico">${icon(ic)}</span><span class="name">${t}</span><span class="n">${n}</span></div>`).join('')}</div>`,
+  look: s => head('How did today go?', 'Check off what you finished. The rest goes back to Open, no guilt.') +
+    `<div class="goals">${OLD.map(t => `<div class="${cls(s, t)}">${tapDone(s, t)}<span class="name">${t}</span></div>`).join('')}</div>`,
+  sort: s => {
+    const t = SORT[s.sorted.length];
+    return head('What does it take?', 'Sort each task by energy and size, so you can pick what fits your day.') +
+      `<div class="one">${t ? `${t}<small>${s.sorted.length + 1} of ${SORT.length}</small>` : `All sorted<small>${SORT.length} tasks found their place</small>`}</div>
+      <div class="grid">${QUADS.map(([ic, n, d], k) => { const c = s.sorted.filter(x => x === k).length; return `<button class="quad" data-quad="${k}"><span class="ico">${icon(ic, false, 24)}<span>${c || ''}</span></span><b>${n}</b><small>${d}</small></button>`; }).join('')}</div>`;
+  },
+  wait: s => head('Still waiting?', 'Close what got an answer. Reopen what needs you again.') +
+    `<div class="list">${WAIT.map(([t, d]) => `<div class="${cls(s, t)}">${tapDone(s, t)}<span class="name">${t}<small>${s.reopened.has(t) ? 'Back in Open' : d}</small></span><button class="text" data-reopen="${t}">${s.reopened.has(t) ? 'Undo' : 'Reopen'}</button></div>`).join('')}</div>`,
+  due: s => head('These are due soon', "They become today's goals. Tap the star if one can wait.") +
+    `<div class="list">${DUE.map(t => `<div class="${cls(s, t)}">${tapDone(s, t)}<span class="name">${t}</span><span class="due">in 1 day</span>${star(s, t)}</div>`).join('')}</div>`,
+  choose: (s, mac) => {
+    const free = Math.max(0, 3 - s.goals.length);
+    const goals = `<div class="label">Today's Goals <span>${s.goals.length} of 3</span></div><div class="goals">${s.goals.map(t => `<div class="row"><span class="ico">${icon('star', true)}</span><span class="name">${t}</span>${DUE.includes(t) ? '<span class="due">in 1 day</span>' : ''}<button class="tap remove" data-goal="${t}" aria-label="Remove ${t} from today's goals">&times;</button></div>`).join('')}${'<div class="row empty"><span class="slot"></span><span class="name">Pick a goal</span></div>'.repeat(free)}</div>`;
+    const open = `<div class="label">Open</div><div class="list">${[...OLD, ...SORT, ...DUE].filter(t => !s.goals.includes(t) && !s.closed.has(t)).map(t => `<div class="row"><span class="name">${t}</span>${star(s, t)}</div>`).join('')}</div>`;
+    return head('What matters next?', 'Three goals are plenty. Everything else can flow by.') + (mac ? `<div class="two"><div>${open}</div><div>${goals}</div></div>` : goals + open);
+  },
+  plan: s => {
+    const at = [[0, 52], [104, 52], [208, 52]];
+    return head('When will you do it?', 'Drag a goal to move it. It goes into your Work calendar.') +
+      `<div class="day">${[9, 10, 11, 12, 13, 14, 15].map((h, k) => `<div class="hour" style="top:${k * 52}px"><span>${h}:00</span></div>`).join('')}
+      <div class="ev" style="top:53px;height:50px">Team meeting</div>${s.goals.slice(0, 3).map((t, k) => `<div class="ev goal" style="top:${at[k][0] + 1}px;height:${at[k][1] - 2}px">${t}</div>`).join('')}</div>`;
+  },
+  finish: s => `<div class="hero">${dial(LAST, 104)}<h3 class="q">You know where you're heading</h3><p class="hint">See you tomorrow.</p><div class="streak">${icon('flame', true)} 43 days</div></div>
+    <div class="goals">${s.goals.map(t => `<div class="row"><span class="ico">${icon('star', true)}</span><span class="name">${t}</span></div>`).join('') || '<div class="row"><span class="name">No goals. A day off is fine too.</span></div>'}</div>
+    <div class="agenda" style="margin-top:12px"><div class="row"><span class="ico">${icon('box')}</span><span class="name">2 untouched tasks went to the Graveyard</span></div></div>`
+};
+function star(s, t) { const on = s.goals.includes(t); return `<button class="tap ${on ? 'on' : ''}" data-goal="${t}" aria-pressed="${on}" aria-label="Goal: ${t}">${icon('star', on)}</button>`; }
+
+function draw(el) {
+  const s = el.state, name = STEPS[s.i], mac = el.classList.contains('mac'), edge = s.i === 0 || s.i === LAST;
+  const label = s.i === 0 ? 'Start' : s.i === LAST ? 'Done' : s.i === LAST - 1 ? 'Finish' : 'Next';
+  const scroll = el.querySelector('.content')?.scrollTop, same = el.dataset.step === name;
+  el.dataset.step = name;
+  el.innerHTML = `<div class="top">${edge ? '<span>Compass Check</span>' : `${dial(s.i, 28)}<span>Step ${s.i} of ${LAST - 1}</span>`}<span class="grow"></span>${s.i === LAST ? '' : '<button class="later" data-nav="0">Later</button>'}</div>
+    <div class="content"><div class="${name === 'choose' ? '' : 'col'}">${VIEW[name](s, mac)}</div></div>
+    <div class="bottom">${edge ? (mac ? '<span></span>' : '') : '<button class="back" data-nav="-1">Back</button>'}<button class="go ${s.i === LAST ? 'quiet' : ''}" data-nav="1">${label}</button></div>`;
+  if (same && scroll) el.querySelector('.content').scrollTop = scroll;
+}
+const toggle = (set, v) => set.has(v) ? set.delete(v) : set.add(v);
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'), el = b?.closest('.cc'); if (!el) return;
+  const s = el.state, d = b.dataset;
+  if (d.nav) { if (d.nav === '0' || (d.nav === '1' && s.i === LAST)) el.state = fresh('welcome'); else s.i += +d.nav; }
+  if (d.close) { toggle(s.closed, d.close); if (s.closed.has(d.close)) s.goals = s.goals.filter(x => x !== d.close); }
+  if (d.reopen) toggle(s.reopened, d.reopen);
+  if (d.goal) s.goals = s.goals.includes(d.goal) ? s.goals.filter(x => x !== d.goal) : [...s.goals, d.goal];
+  if (d.quad && s.sorted.length < SORT.length) s.sorted.push(+d.quad);
+  draw(el);
+});
+function frame(board, kind, caption, state) {
+  const f = document.createElement('figure');
+  f.innerHTML = `<figcaption>${caption}</figcaption><div class="cc ${kind}"></div>`;
+  document.getElementById(board).append(f);
+  f.lastChild.state = state; draw(f.lastChild);
+}
+const three = { goals: [...DUE, 'Book the dentist'], closed: new Set(['Add widget to home screen']) };
+frame('phones', 'phone', 'Welcome: what is waiting today', fresh('welcome'));
+frame('phones', 'phone', '1. Look back', fresh('look', { closed: new Set(['Add widget to home screen']) }));
+frame('phones', 'phone', '2. Sort, one task at a time', fresh('sort', { sorted: [1] }));
+frame('phones', 'phone', '3. Waiting', fresh('wait'));
+frame('phones', 'phone', '4. Due soon', fresh('due'));
+frame('phones', 'phone', '5. Choose three goals', fresh('choose'));
+frame('phones', 'phone', '6. Plan the day', fresh('plan', three));
+frame('phones', 'phone', 'Finish', fresh('finish', three));
+frame('macs', 'mac', 'Welcome', fresh('welcome'));
+frame('macs', 'mac', '2. Sort', fresh('sort', { sorted: [1] }));
+frame('macs', 'mac', '5. Choose three goals', fresh('choose'));
+for (const [n, st] of [['sort', { sorted: [1] }], ['due', {}], ['choose', {}], ['finish', three]]) frame('darks', 'phone dark', n[0].toUpperCase() + n.slice(1), fresh(n, st));
+</script>
+</body>
+</html>

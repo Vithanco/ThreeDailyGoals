@@ -13,6 +13,7 @@ public let imgClosed = "checkmark.circle.fill"
 public let imgGraveyard = "archivebox"
 public let imgPendingResponse = "clock"
 public let imgPriority = "star.fill"
+public let imgMakePriority = "star"
 
 // MARK: - Date and Time Icons
 public let imgDueSoon = "calendar"
@@ -40,6 +41,7 @@ public let imgPlus = "plus.circle.fill"
 public let imgPlusCircle = "plus.circle"
 public let imgAdd = "plus"
 public let imgXmarkCircle = "xmark.circle"
+public let imgRemove = "xmark"
 
 // MARK: - History Icons
 public let imgUndo = "arrow.uturn.backward.circle.fill"
@@ -63,7 +65,6 @@ public let imgAddItem = "plus.app.fill"
 public let imgPreferences = "gearshape"
 public let imgCommentsAdd = "plus.circle.fill"
 public let imgSparkles = "sparkles"
-public let imgArrowshapeLeftRight = "arrowshape.left.arrowshape.right.fill"
 
 // MARK: - Import/Export Icons
 public let imgExport = "square.and.arrow.up.fill"

@@ -44,8 +44,8 @@ private struct EnergySortingSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                EnergyEffortMatrixView()
-                    .padding(.vertical)
+                CompassCheckEnergyEffortMatrix()
+                    .padding()
             }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

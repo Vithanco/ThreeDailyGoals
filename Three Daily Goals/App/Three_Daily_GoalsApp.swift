@@ -107,6 +107,10 @@ struct Three_Daily_GoalsApp: App {
             Window("Compass Check", id: "CompassCheckWindow") {
                 CompassCheckDialog()
                     .frame(minWidth: 700, minHeight: 500)
+                    .onDisappear {
+                        // The window can also be closed with its red button
+                        appComponents.uiState.showCompassCheckDialog = false
+                    }
             }
             .defaultSize(width: 900, height: 650)
             .modelContainer(appComponents.modelContainer)

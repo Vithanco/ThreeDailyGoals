@@ -280,7 +280,7 @@ body, .tdg-body {
 .tdg-state-badge .icon { color: var(--color-neutral-icon); }
 .tdg-state-priority .icon { color: var(--color-state-priority); }
 
-/* CTA Button (website). In the app, only Start Compass Check is solid, in --color-state-priority. */
+/* CTA Button (website). In the app, only Start Compass Check and the main button inside the check are solid, in --color-state-priority. */
 .tdg-btn-primary {
   display: inline-flex;
   align-items: center;

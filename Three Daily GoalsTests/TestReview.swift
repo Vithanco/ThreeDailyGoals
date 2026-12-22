@@ -55,6 +55,7 @@ struct TestReview {
         }
         #expect(compassCheckManager.dueDateSoon.isEmpty)
 
+        compassCheckManager.closeFinishedCheck()
         #expect(!uiState.showCompassCheckDialog)
         compassCheckManager.startCompassCheckNow()
 
@@ -81,6 +82,7 @@ struct TestReview {
         compassCheckManager.moveStateForward()
         #expect(compassCheckManager.currentStep.id == "inform")
         #expect(pref.daysOfCompassCheck == 1)
+        compassCheckManager.closeFinishedCheck()
         #expect(!uiState.showCompassCheckDialog)
 
         compassCheckManager.startCompassCheckNow()

@@ -15,6 +15,17 @@ extension ListHeader {
     }
 }
 
+struct ListHeaderText: View {
+    let header: ListHeader
+
+    var body: some View {
+        Text("Last updated: \(header.name)")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Color.secondary)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
 struct ListContainer: ViewModifier {
     let background: Color
     @Environment(\.colorScheme) private var colorScheme
@@ -43,14 +54,12 @@ struct ListView: View {
     @Environment(\.hasShortHeight) private var hasShortHeight
     @Environment(\.usesColumnLayout) private var usesColumnLayout
     let whichList: TaskItemState
-    let enableNavigation: Bool
     let showsTitle: Bool
 
     @Query(sort: \TaskItem.changed) private var allTasks: [TaskItem]
 
-    init(whichList: TaskItemState, enableNavigation: Bool = true, showsTitle: Bool = true) {
+    init(whichList: TaskItemState, showsTitle: Bool = true) {
         self.whichList = whichList
-        self.enableNavigation = enableNavigation
         self.showsTitle = showsTitle
     }
 
@@ -96,21 +105,11 @@ struct ListView: View {
                 itemList: tasks.filter(uiState.listFilter.matches), headers: list.subHeaders, showHeaders: list != .priority,
                 section: list.section,
                 id: list.getListAccessibilityIdentifier,
-                showsTitle: showsTitle,
-                enableNavigation: enableNavigation
+                showsTitle: showsTitle
             )
             .frame(minHeight: 145, maxHeight: .infinity)
             .modifier(ListContainer(background: listBackground))
-            .dropDestination(for: String.self) { items, _ in
-                Task { @MainActor in
-                    withAnimation {
-                        for item in items.compactMap({ dataManager.findTask(withUuidString: $0) }) {
-                            dataManager.move(task: item, to: list)
-                        }
-                    }
-                }
-                return true
-            }
+            .taskDropDestination(state: list)
             if usesColumnLayout {
                 if showsEnergyFilter || !tags.isEmpty {
                     VStack(spacing: 10) {

@@ -26,7 +26,6 @@ public struct CompassCheckPlanDay: View {
     @Environment(CloudPreferences.self) private var preferences
     @Environment(CompassCheckManager.self) private var compassCheckManager
     @Environment(TimeProviderWrapper.self) private var timeProviderWrapper
-    @Environment(\.usesColumnLayout) private var usesColumnLayout
     @State private var eventMgr: EventManager?
     @State private var events: [any CalendarEventRepresentable] = []
     @State private var date: Date
@@ -44,21 +43,13 @@ public struct CompassCheckPlanDay: View {
             let newEventMgr = EventManager(timeProvider: timeProviderWrapper.timeProvider)
             eventMgr = newEventMgr
 
-            // Set date range for the planning day
             let startOfDay = timeProviderWrapper.timeProvider.startOfDay(for: date)
             let endOfDay = timeProviderWrapper.timeProvider.date(byAdding: .day, value: 1, to: startOfDay) ?? startOfDay
             newEventMgr.refresh(for: startOfDay..<endOfDay)
 
-            // Update events after refresh
             events = newEventMgr.events
 
-            // Initialize selectedCalendarId from preferences or first available calendar
-            if let preferredId = preferences.targetCalendarId {
-                selectedCalendarId = preferredId
-            } else if let firstCalendar = newEventMgr.availableCalendars.first {
-                selectedCalendarId = firstCalendar.calendarIdentifier
-                preferences.targetCalendarId = firstCalendar.calendarIdentifier
-            }
+            selectedCalendarId = preferences.targetCalendarId
         }
     }
 
@@ -346,77 +337,39 @@ public struct CompassCheckPlanDay: View {
     }
 
     public var body: some View {
-        VStack(spacing: 16) {
-            // Header
-            VStack(spacing: 8) {
-                HStack {
-                    Spacer()
-
-                    VStack(spacing: 4) {
-                        Text("Plan Your Day")
-                            .font(.title2)
-                            .foregroundStyle(Color.priority)
-
-                        Text(usesColumnLayout
-                            ? "Drag tasks to calendar to schedule them"
-                            : "Schedule your priority tasks to your calendar")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-
-                        Text(date, format: .dateTime.day().month().year())
-                            .font(.caption)
-                            .foregroundStyle(.tertiary)
-                    }
-
-                    Spacer()
-                }
-                .padding(.horizontal)
-            }
-            .onChange(of: eventMgr?.state) { _, newState in
-                // Update events when EventManager finishes loading
-                if case .granted = newState, let mgr = eventMgr {
-                    events = mgr.events
-                }
-            }
-
-            // Calendar selection
+        CompassCheckStepLayout(
+            title: "When will you do it?", hint: "Drag a goal to move it. It goes into the calendar you choose."
+        ) {
             if let eventMgr = eventMgr, !eventMgr.availableCalendars.isEmpty {
-                HStack {
-                    Text("Target Calendar:")
-                        .font(.subheadline)
-
-                    Picker("Calendar", selection: $selectedCalendarId) {
-                        ForEach(eventMgr.availableCalendars, id: \.calendarIdentifier) { calendar in
-                            Text("\(calendar.title) (\(calendar.source.title))").tag(calendar.calendarIdentifier as String?)
-                        }
+                Picker("Calendar", selection: $selectedCalendarId) {
+                    if selectedCalendarId == nil {
+                        Text("Choose a calendar").tag(String?.none)
                     }
-                    .onChange(of: selectedCalendarId) { oldValue, newValue in
-                        // Update preference
-                        preferences.targetCalendarId = newValue
-
-                        // Migrate existing events if calendar changed (not initial setup)
-                        if let old = oldValue, let new = newValue, old != new {
-                            migrateEventsToNewCalendar(new)
-                        }
+                    ForEach(eventMgr.availableCalendars, id: \.calendarIdentifier) { calendar in
+                        Text("\(calendar.title) (\(calendar.source.title))").tag(calendar.calendarIdentifier as String?)
                     }
                 }
-                .padding(.horizontal)
+                .onChange(of: selectedCalendarId) { oldValue, newValue in
+                    preferences.targetCalendarId = newValue
+
+                    if let old = oldValue, let new = newValue, old != new {
+                        migrateEventsToNewCalendar(new)
+                    } else if oldValue == nil {
+                        autoPlaceTasks()
+                    }
+                }
             }
 
-            // Error message
             if let error = errorMessage {
                 Text(error)
                     .foregroundStyle(.red)
                     .font(.caption)
-                    .padding(.horizontal)
             }
 
-            // Unified calendar view with drag & drop for all devices
             if let eventMgr = eventMgr, case .granted = eventMgr.state {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(calendarDayText())
                         .font(.headline)
-                        .padding(.horizontal)
 
                     SimpleCalendarView(
                         events: $events,
@@ -445,9 +398,16 @@ public struct CompassCheckPlanDay: View {
                         },
                         dragGranularityMinutes: 15
                     )
-                    .id(refreshTrigger) // Force view refresh when trigger changes
-                    .padding(.horizontal)
+                    .id(refreshTrigger)
                 }
+            } else if let eventMgr, eventMgr.state != .loading {
+                Text("Three Daily Goals can't see your calendar. You can allow it in the system's privacy settings, or just go on.")
+                    .foregroundStyle(Color.secondary)
+            }
+        }
+        .onChange(of: eventMgr?.state) { _, newState in
+            if case .granted = newState, let mgr = eventMgr {
+                events = mgr.events
             }
         }
         .onAppear {

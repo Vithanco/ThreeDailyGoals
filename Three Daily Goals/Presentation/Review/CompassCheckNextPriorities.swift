@@ -1,114 +1,185 @@
 //
-//  ReviewNextPriorities.swift
+//  CompassCheckNextPriorities.swift
 //  Three Daily Goals
-//
-//  Created by Klaus Kneupner on 31/01/2024.
 //
 
 import SwiftUI
 import tdgCoreMain
+import tdgCoreWidget
 
 public struct CompassCheckNextPriorities: View {
-    @Environment(CloudPreferences.self) private var preferences
     @Environment(DataManager.self) private var dataManager
+    @State private var isAddingTask = false
+    @State private var isWide = false
 
-    @State private var presentAlert = false
-    @State private var newTaskName: String = ""
+    nonisolated private static let twoColumnWidth: CGFloat = 620
 
     public var body: some View {
-        VStack {
-            #if os(macOS)
-
-                Text(
-                    "Choose Next Priorities via drag'n'drop \(Image(systemName: imgArrowshapeLeftRight))"
-                ).font(.title2).foregroundStyle(Color.priority).multilineTextAlignment(.center)
-                HStack {
-                    SimpleListView(
-                        iconColor: .priority,
-                        itemList: dataManager.list(which: .priority),
-                        headers: TaskItemState.priority.subHeaders,
-                        showHeaders: false,
-                        section: TaskItemState.priority.section,
-                        id: TaskItemState.priority.getListAccessibilityIdentifier,
-                        enableNavigation: false
-                    )
-                    .frame(minHeight: 500)
-                    .dropDestination(for: String.self) { items, _ in
-                        Task { @MainActor in
-                            withAnimation {
-                                for item in items.compactMap({ dataManager.findTask(withUuidString: $0) }) {
-                                    dataManager.move(task: item, to: .priority)
-                                }
-                            }
-                        }
-                        return true
-                    }
-                    SimpleListView(
-                        iconColor: TaskItemState.open.color,
-                        itemList: dataManager.list(which: .open),
-                        headers: TaskItemState.open.subHeaders,
-                        showHeaders: true,
-                        section: TaskItemState.open.section,
-                        id: TaskItemState.open.getListAccessibilityIdentifier,
-                        enableNavigation: false
-                    )
-                    .dropDestination(for: String.self) { items, _ in
-                        Task { @MainActor in
-                            withAnimation {
-                                for item in items.compactMap({ dataManager.findTask(withUuidString: $0) }) {
-                                    dataManager.move(task: item, to: .open)
-                                }
-                            }
-                        }
-                        return true
-                    }
-                }.frame(minWidth: 600)
-
-            #endif
-            #if os(iOS)
-                Text(
-                    "Choose Next Priorities. Swipe right to move to Priorites \(Image(systemName: TaskItemState.priority.imageName))"
-                )
-                .font(.title2)
-                .foregroundStyle(Color.priority)
-                .multilineTextAlignment(.center)
-                SimpleListView(
-                    iconColor: TaskItemState.open.color,
-                    itemList: dataManager.list(which: .open),
-                    headers: TaskItemState.open.subHeaders,
-                    showHeaders: true,
-                    section: TaskItemState.open.section,
-                    id: TaskItemState.open.getListAccessibilityIdentifier,
-                    enableNavigation: false
-                )
-                .frame(minHeight: 300)
-
-            #endif
-            Button(action: { presentAlert = true }) {
-                Label("Add Task", systemImage: imgAddItem).help("Add new task to list of open tasks.")
+        CompassCheckStepLayout(
+            title: "What matters next?", hint: "Three goals are plenty. Everything else can flow by.",
+            maxWidth: isWide ? 860 : 520
+        ) {
+            let goals = GoalSlots(goals: dataManager.list(which: .priority))
+            let openTasks = OpenTasks(tasks: dataManager.list(which: .open), isAddingTask: $isAddingTask)
+            if isWide {
+                HStack(alignment: .top, spacing: 32) {
+                    openTasks
+                    goals.frame(width: 300)
+                }
+            } else {
+                goals
+                openTasks
             }
-        }.frame(minHeight: 300, idealHeight: 800, maxHeight: .infinity)
-            .alert(
-                "Quick Add", isPresented: $presentAlert,
-                actions: {
-                    TextField("task title", text: $newTaskName)
 
-                    Button("Cancel", role: .cancel, action: { presentAlert = false })
-                    Button(
-                        "Add Task",
-                        action: {
-                            presentAlert = false
-                            dataManager.addItem(title: newTaskName)
-                        })
-                },
-                message: {
-                    Text("Please enter new task name")
-                })
+        }
+        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: Bool.self) { proxy in
+            proxy.size.width >= Self.twoColumnWidth
+        } action: { isWide = $0 }
+        .quickAddTask(isPresented: $isAddingTask)
     }
 }
 
-//#Preview {
-//    // model.stateOfCompassCheck = .review
-//    CompassCheckNextPriorities()
-//        .environment(dummyPreferences())
-//}
+private struct SectionTitle<Detail: View>: View {
+    let title: LocalizedStringKey
+    @ViewBuilder let detail: () -> Detail
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            detail()
+        }
+        .frame(maxWidth: .infinity, minHeight: ColumnRow.minHeight, alignment: .leading)
+    }
+}
+
+private struct GoalSlots: View {
+    let goals: [TaskItem]
+    @Environment(DataManager.self) private var dataManager
+
+    private static let recommendedGoals = 3
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            SectionTitle(title: "Today's Goals") {
+                Text("\(goals.count) of \(Self.recommendedGoals)")
+                    .foregroundStyle(Color.secondary)
+            }
+            CompassCheckList(isGoals: true) {
+                ForEach(goals) { task in
+                    CompassCheckGoalRow(task: task) {
+                        CompassCheckIconButton(title: "Take \(task.title) off Today's Goals", icon: imgRemove) {
+                            withAnimation { dataManager.move(task: task, to: .open) }
+                        }
+                    }
+                    .taskShortcuts(for: task)
+                    .draggable(task.id)
+                }
+                ForEach(0..<max(0, Self.recommendedGoals - goals.count), id: \.self) { _ in
+                    HStack(spacing: ColumnRow.spacing) {
+                        Circle()
+                            .strokeBorder(Color.neutralIcon, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+                            .frame(width: 18, height: 18)
+                            .frame(width: ColumnRow.iconWidth)
+                            .accessibilityHidden(true)
+                        Text("Pick a goal")
+                            .foregroundStyle(Color.secondary)
+                    }
+                    .compassCheckRow()
+                }
+            }
+            .taskDropDestination(state: .priority)
+        }
+    }
+}
+
+private struct OpenTasks: View {
+    let tasks: [TaskItem]
+    @Binding var isAddingTask: Bool
+    @Environment(TimeProviderWrapper.self) private var timeProviderWrapper
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            SectionTitle(title: "Open") {
+                Spacer()
+                Button("New Task", systemImage: imgAdd) { isAddingTask = true }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color.secondary)
+                    .frame(minHeight: ColumnRow.minHeight)
+                    .keyboardShortcut("n", modifiers: [.command, .shift])
+                    .help("Add a new task to the open tasks")
+            }
+            if tasks.isEmpty {
+                Text("Nothing else is open.")
+                    .foregroundStyle(Color.secondary)
+                    .compassCheckRow()
+            }
+            ForEach(TaskItemState.open.subHeaders) { header in
+                let group = header.filter(items: tasks, timeProvider: timeProviderWrapper.timeProvider)
+                if !group.isEmpty {
+                    ListHeaderText(header: header)
+                        .padding(.horizontal, 12)
+                        .padding(.top, 8)
+                    CompassCheckList {
+                        ForEach(group) { OpenTaskRow(task: $0) }
+                    }
+                }
+            }
+        }
+        .contentShape(.rect)
+        .taskDropDestination(state: .open)
+    }
+}
+
+private struct OpenTaskRow: View {
+    let task: TaskItem
+    @Environment(DataManager.self) private var dataManager
+
+    var body: some View {
+        let quadrant = EnergyEffortQuadrant.from(task: task)
+
+        HStack(spacing: ColumnRow.spacing) {
+            EnergyEffortGrid(quadrant: quadrant)
+                .opacity(quadrant == nil ? 0.5 : 1)
+                .accessibilityHidden(true)
+            Text(task.title)
+                .padding(.vertical, 4)
+            Spacer(minLength: 8)
+            CompassCheckDueText(task: task)
+            CompassCheckGoalButton(task: task, isGoal: false) {
+                withAnimation { dataManager.move(task: task, to: .priority) }
+            }
+        }
+        .compassCheckRow()
+        .taskShortcuts(for: task)
+        .draggable(task.id)
+    }
+}
+
+private struct QuickAddTask: ViewModifier {
+    @Binding var isPresented: Bool
+    @Environment(DataManager.self) private var dataManager
+    @State private var title = ""
+
+    func body(content: Content) -> some View {
+        content.alert("New Task", isPresented: $isPresented) {
+            TextField("Title", text: $title)
+            Button("Cancel", role: .cancel) { title = "" }
+            Button("Add") {
+                let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty {
+                    dataManager.addItem(title: trimmed)
+                }
+                title = ""
+            }
+        }
+    }
+}
+
+extension View {
+    fileprivate func quickAddTask(isPresented: Binding<Bool>) -> some View {
+        modifier(QuickAddTask(isPresented: isPresented))
+    }
+}

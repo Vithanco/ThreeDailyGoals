@@ -1,118 +1,155 @@
 //
-//  ReviewDialog.swift
+//  CompassCheckDialog.swift
 //  Three Daily Goals
-//
-//  Created by Klaus Kneupner on 19/12/2023.
 //
 
 import SwiftUI
 import tdgCoreMain
-
-public struct InnerHeightPreferenceKey: PreferenceKey {
-    public static let defaultValue: CGFloat = .zero
-    public static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
-    }
-}
+import tdgCoreWidget
 
 public struct CompassCheckDialog: View {
-
     @Environment(CompassCheckManager.self) private var compassCheckManager
-    @Environment(CloudPreferences.self) private var preferences
-    @Environment(TimeProviderWrapper.self) private var timeProviderWrapper
-    //    @State private var sheetHeight: CGFloat = .zero
 
     public var body: some View {
         VStack(spacing: 0) {
-            // Fixed header with navigation buttons; on narrow screens the title goes above them
-            ViewThatFits(in: .horizontal) {
-                HStack {
-                    CompassCheckTitle()
-                    Spacer()
-                    CompassCheckNavigationButtons()
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    CompassCheckTitle()
-                    HStack {
-                        Spacer()
-                        CompassCheckNavigationButtons()
-                    }
-                }
-            }
-            .padding(4)
-
-            // Step progress bar (one segment per visible step, lit up to current).
-            let totalSteps = compassCheckManager.visibleSteps.count
-            if totalSteps > 1 {
-                let currentIndex = compassCheckManager.currentVisibleIndex
-                HStack(spacing: 4) {
-                    ForEach(0..<totalSteps, id: \.self) { i in
-                        Capsule()
-                            .fill(i <= currentIndex ? Color.priority : Color.neutralFill)
-                            .frame(height: 3)
-                    }
-                }
-                .padding(.horizontal, 8)
-                .padding(.bottom, 6)
-                .animation(.easeInOut(duration: 0.2), value: currentIndex)
-            }
-
-            Divider()
-
-            // Scrollable step content
+            CompassCheckTopBar()
             ScrollView {
-                compassCheckManager.getCurrentStepView()
-                    .padding(.vertical)
+                Group {
+                    if compassCheckManager.isFinished {
+                        CompassCheckFinishView()
+                    } else {
+                        compassCheckManager.getCurrentStepView()
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
+                .padding(.bottom, 24)
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .swipeActionsWhereAvailable()
+            // A new identity per step, so that each one starts scrolled to the top
+            .id(compassCheckManager.isFinished ? "finished" : compassCheckManager.currentStep.id)
+            CompassCheckBottomBar()
         }
-        .frame(minHeight: 350, idealHeight: 600)
-    }
-    //                .overlay {
-    //                    GeometryReader { geometry in
-    //                        Color.clear.preference(key: InnerHeightPreferenceKey.self, value: geometry.size.height)
-    //                    }
-    //                }
-    //                .onPreferenceChange(InnerHeightPreferenceKey.self) { newHeight in
-    //                    sheetHeight = newHeight
-    //                }
-    //                .presentationDetents([.height(sheetHeight)])
-}
-
-private struct CompassCheckTitle: View {
-    var body: some View {
-        Text("Daily Compass Check").font(.title).foregroundStyle(Color.priority)
     }
 }
 
-private struct CompassCheckNavigationButtons: View {
+private struct CompassCheckTopBar: View {
     @Environment(CompassCheckManager.self) private var compassCheckManager
 
     var body: some View {
-        HStack {
-            Button(action: compassCheckManager.goBackOneStep) {
-                Text("Back")
+        let progress = compassCheckManager.progress
+
+        HStack(spacing: 10) {
+            if let step = progress.step {
+                CompassDial(segments: progress.segments, completed: progress.completed, size: 28)
+                Text("Step \(step) of \(progress.stepCount)")
+                    .monospacedDigit()
+            } else {
+                Text("Compass Check")
             }
-            .buttonStyle(.bordered)
-            .frame(maxHeight: 30)
-            .disabled(!compassCheckManager.canGoBack)
-            Button(role: .cancel, action: compassCheckManager.cancelCompassCheck) {
-                Text("Cancel")
-            }.buttonStyle(.bordered).frame(maxHeight: 30)
-            Button(action: compassCheckManager.moveStateForward) {
-                Text(compassCheckManager.moveStateForwardText)
-                    .foregroundStyle(Color.onPriority)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(Color.priority)
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
-            }.buttonStyle(.plain)
+            Spacer()
+            if !compassCheckManager.isFinished {
+                Button(action: compassCheckManager.cancelCompassCheck) {
+                    Text("Later")
+                        .frame(minHeight: ColumnRow.minHeight)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut(.cancelAction)
+                .help("Close the Compass Check and continue later")
+            }
         }
+        .font(.subheadline)
+        .foregroundStyle(Color.secondary)
+        .frame(minHeight: 52)
+        .padding(.horizontal, 20)
+    }
+}
+
+private struct CompassCheckBottomBar: View {
+    @Environment(CompassCheckManager.self) private var compassCheckManager
+    @Environment(\.usesColumnLayout) private var usesColumnLayout
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if usesColumnLayout {
+                Divider()
+            }
+            HStack(spacing: 12) {
+                if compassCheckManager.canGoBack, !compassCheckManager.isFinished {
+                    Button(action: compassCheckManager.goBackOneStep) {
+                        Text("Back")
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: CompassCheckMainButton.minHeight(inColumns: usesColumnLayout))
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .keyboardShortcut("[", modifiers: .command)
+                }
+                if usesColumnLayout {
+                    Spacer()
+                }
+                CompassCheckMainButton()
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+        }
+    }
+}
+
+private struct CompassCheckMainButton: View {
+    @Environment(CompassCheckManager.self) private var compassCheckManager
+    @Environment(\.usesColumnLayout) private var usesColumnLayout
+
+    static func minHeight(inColumns: Bool) -> CGFloat {
+        inColumns ? ColumnRow.minHeight : 50
+    }
+
+    private var title: LocalizedStringKey {
+        if compassCheckManager.isFinished { return "Done" }
+        let isWelcome = compassCheckManager.progress.step == nil
+        return isWelcome ? "Start" : LocalizedStringKey(compassCheckManager.moveStateForwardText)
+    }
+
+    private func advance() {
+        if compassCheckManager.isFinished {
+            compassCheckManager.closeFinishedCheck()
+        } else {
+            compassCheckManager.moveStateForward()
+        }
+    }
+
+    var body: some View {
+        let isFinished = compassCheckManager.isFinished
+        let shape = RoundedRectangle(cornerRadius: usesColumnLayout ? 6 : 12)
+
+        Button(action: advance) {
+            Text(title)
+                .fontWeight(.semibold)
+                .foregroundStyle(isFinished ? Color.primary : Color.onPriority)
+                .padding(.horizontal, 12)
+                .frame(
+                    minWidth: 120, maxWidth: usesColumnLayout ? 120 : .infinity,
+                    minHeight: Self.minHeight(inColumns: usesColumnLayout)
+                )
+                .background(isFinished ? Color.clear : Color.priority, in: shape)
+                .overlay(shape.strokeBorder(isFinished ? Color.neutralIcon : .clear, lineWidth: 1))
+                .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut(.defaultAction)
+        .accessibilityIdentifier("compassCheckNextButton")
     }
 }
 
 #Preview {
-    let appComponents = setupApp(isTesting: true)
+    let app = setupApp(isTesting: true)
     CompassCheckDialog()
-        .environment(appComponents.preferences)
-        .environment(appComponents.compassCheckManager)
+        .environment(app.preferences)
+        .environment(app.compassCheckManager)
+        .environment(app.dataManager)
+        .environment(app.uiState)
+        .environment(app.timeProviderWrapper)
 }

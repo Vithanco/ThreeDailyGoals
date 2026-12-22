@@ -338,7 +338,7 @@ extension TaskItem {
     }
 
     public func isDueSoon(timeProvider: TimeProvider) -> Bool {
-        dueUntil(date: timeProvider.getDate(inDays: 3))
+        due != nil && dueUntil(date: timeProvider.getDate(inDays: 3))
     }
 
     public func dueUntil(date: Date) -> Bool {

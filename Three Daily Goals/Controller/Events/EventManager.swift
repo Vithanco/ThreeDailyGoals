@@ -12,6 +12,7 @@ import os
 import tdgCoreMain
 
 public enum CalendarAccess: Equatable {
+    case loading
     case granted
     case denied
     case error(String)
@@ -26,7 +27,7 @@ private let logger = Logger(
 @Observable
 public final class EventManager {
     public private(set) var events: [TDGEvent] = []
-    public private(set) var state: CalendarAccess = .denied
+    public private(set) var state: CalendarAccess = .loading
     public private(set) var availableCalendars: [EKCalendar] = []
 
     public let eventService: EventServiceProtocol
@@ -83,12 +84,10 @@ public final class EventManager {
     /// Wait for calendar access initialization to complete (useful for testing)
     /// - Returns: True if access was granted, false otherwise
     public func waitForInitialization() async -> Bool {
-        // If already initialized (not denied), return immediately
-        if state != .denied {
+        if state != .loading {
             return state == .granted
         }
 
-        // Otherwise, wait for initialization to complete
         return await withCheckedContinuation { continuation in
             initializationContinuations.append(continuation)
         }

@@ -73,18 +73,7 @@ struct LeftSideView: View {
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.listBorderPriority, lineWidth: 1))
             .padding(.horizontal, usesColumnLayout ? 12 : 8)
             .layoutPriority(1)
-            .dropDestination(for: String.self) { items, _ in
-                Task { @MainActor in
-                    withAnimation {
-                        for itemId in items {
-                            if let item = dataManager.findTask(withUuidString: itemId) {
-                                dataManager.move(task: item, to: .priority)
-                            }
-                        }
-                    }
-                }
-                return true
-            }
+            .taskDropDestination(state: .priority)
 
             if usesColumnLayout {
                 VStack(spacing: 2) {

@@ -2,8 +2,6 @@
 //  CompassCheckEnergyEffortMatrix.swift
 //  Three Daily Goals
 //
-//  Created by Claude Code on 2025-12-02.
-//
 
 import SwiftUI
 import tdgCoreMain
@@ -12,278 +10,174 @@ import tdgCoreWidget
 public struct CompassCheckEnergyEffortMatrix: View {
     @Environment(DataManager.self) private var dataManager
     @Environment(TimeProviderWrapper.self) private var timeProviderWrapper
+    @State private var sorted: [UUID: EnergyEffortQuadrant] = [:]
+    @State private var skipped: Set<UUID> = []
+
+    private var remainingTasks: [TaskItem] {
+        let now = timeProviderWrapper.timeProvider.now
+        return dataManager.allTasks
+            .filter {
+                sorted[$0.uuid] == nil && !skipped.contains($0.uuid) && $0.isReadyForEnergyEffortSorting(now: now)
+            }
+    }
 
     public var body: some View {
-        EnergyEffortMatrixView()
-    }
-}
+        let remaining = remainingTasks
+        let next = remaining.min { $0.created != $1.created ? $0.created < $1.created : $0.id < $1.id }
+        let handled = sorted.count + skipped.count
 
-// MARK: - Unified Implementation (Drag & Drop)
-
-@MainActor
-struct EnergyEffortMatrixView: View {
-    @Environment(DataManager.self) private var dataManager
-    @Environment(TimeProviderWrapper.self) private var timeProviderWrapper
-
-    @State private var categorizedTasks: [UUID: EnergyEffortQuadrant] = [:]
-
-    private var uncategorizedTasks: [TaskItem] {
-        let now = timeProviderWrapper.timeProvider.now
-        return dataManager.allTasks.filter { task in
-            categorizedTasks[task.uuid] == nil && task.isReadyForEnergyEffortSorting(now: now)
+        CompassCheckStepLayout(
+            title: "What does it take?", hint: "Sort each task by energy and size, so you can pick what fits your day."
+        ) {
+            if let task = next {
+                TaskToSort(task: task, position: handled + 1, total: handled + remaining.count) {
+                    withAnimation { _ = skipped.insert(task.uuid) }
+                }
+            } else {
+                AllSorted(skipped: skipped.count)
+            }
+            Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+                GridRow {
+                    tile(.highEnergyBigTask, shortcut: "1", next: next)
+                    tile(.lowEnergyBigTask, shortcut: "2", next: next)
+                }
+                GridRow {
+                    tile(.highEnergySmallTask, shortcut: "3", next: next)
+                    tile(.lowEnergySmallTask, shortcut: "4", next: next)
+                }
+            }
         }
     }
 
-    private var categorizedCount: Int {
-        return categorizedTasks.count
+    private func tile(_ quadrant: EnergyEffortQuadrant, shortcut: KeyEquivalent, next: TaskItem?) -> some View {
+        QuadrantTile(quadrant: quadrant, taskCount: sorted.values.count { $0 == quadrant }) {
+            if let next { sort(next, into: quadrant) }
+        }
+        .keyboardShortcut(shortcut, modifiers: [])
+        .disabled(next == nil)
+        .dropDestination(for: String.self) { items, _ in
+            for task in items.compactMap({ dataManager.findTask(withUuidString: $0) }) {
+                sort(task, into: quadrant)
+            }
+            return true
+        }
     }
+
+    private func sort(_ task: TaskItem, into quadrant: EnergyEffortQuadrant) {
+        withAnimation { sorted[task.uuid] = quadrant }
+        task.applyEnergyEffortQuadrant(quadrant)
+        dataManager.save()
+    }
+}
+
+private struct SortingCard<Content: View>: View {
+    @ViewBuilder let content: () -> Content
 
     var body: some View {
-        let uncategorizedTasks = uncategorizedTasks
-
-        VStack(spacing: 12) {
-            // Header
-            VStack(spacing: 6) {
-                Text("Energy-Effort Matrix")
-                    .font(.title2)
-                    .foregroundStyle(Color.priority)
-                Text("Categorize tasks by energy required and task size")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Text("Inspired by the Eisenhower Matrix, adapted for execution planning")
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-                    .italic()
-                Text("Tap a quadrant to categorize the top task")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text("\(categorizedCount) of \(categorizedCount + uncategorizedTasks.count) tasks categorized")
-                    .font(.caption)
-                    .foregroundStyle(uncategorizedTasks.isEmpty ? Color.closed : Color.secondary)
-            }
-            .padding(.top, 8)
-
-            // Grid with distributed axis labels (matching popover design)
-            VStack(spacing: 8) {
-                // Top label: Big Task
-                VStack(spacing: 0) {
-                    Text("Big")
-                    Text("Task")
-                }
-                .font(.callout)
-                .fontWeight(.medium)
-                .foregroundStyle(.secondary)
-
-                HStack(spacing: 8) {
-                    // Left label: High Energy
-                    VStack(spacing: 0) {
-                        Text("High")
-                        Text("Energy")
-                    }
-                    .font(.callout)
-                    .fontWeight(.medium)
-                    .frame(width: 70)
-                    .foregroundStyle(.secondary)
-
-                    // Interactive 2x2 grid (vertical=task size, horizontal=energy)
-                    VStack(spacing: 8) {
-                        // Top row: big tasks (high-energy -> low-energy)
-                        HStack(spacing: 8) {
-                            // Top-Left: highEnergyBigTask (high-energy, big-task) = Deep Work
-                            QuadrantDropZone(
-                                quadrant: .highEnergyBigTask,
-                                taskCount: tasksForQuadrant(.highEnergyBigTask).count,
-                                isHighlighted: !uncategorizedTasks.isEmpty,
-                                onDrop: { taskId in handleDrop(taskId: taskId, quadrant: .highEnergyBigTask) },
-                                onTap: { handleTap(quadrant: .highEnergyBigTask) }
-                            )
-                            // Top-Right: lowEnergyBigTask (low-energy, big-task) = Steady Progress
-                            QuadrantDropZone(
-                                quadrant: .lowEnergyBigTask,
-                                taskCount: tasksForQuadrant(.lowEnergyBigTask).count,
-                                isHighlighted: !uncategorizedTasks.isEmpty,
-                                onDrop: { taskId in handleDrop(taskId: taskId, quadrant: .lowEnergyBigTask) },
-                                onTap: { handleTap(quadrant: .lowEnergyBigTask) }
-                            )
-                        }
-                        // Bottom row: small tasks (high-energy -> low-energy)
-                        HStack(spacing: 8) {
-                            // Bottom-Left: highEnergySmallTask (high-energy, small-task) = Sprint Tasks
-                            QuadrantDropZone(
-                                quadrant: .highEnergySmallTask,
-                                taskCount: tasksForQuadrant(.highEnergySmallTask).count,
-                                isHighlighted: !uncategorizedTasks.isEmpty,
-                                onDrop: { taskId in handleDrop(taskId: taskId, quadrant: .highEnergySmallTask) },
-                                onTap: { handleTap(quadrant: .highEnergySmallTask) }
-                            )
-                            // Bottom-Right: lowEnergySmallTask (low-energy, small-task) = Easy Wins
-                            QuadrantDropZone(
-                                quadrant: .lowEnergySmallTask,
-                                taskCount: tasksForQuadrant(.lowEnergySmallTask).count,
-                                isHighlighted: !uncategorizedTasks.isEmpty,
-                                onDrop: { taskId in handleDrop(taskId: taskId, quadrant: .lowEnergySmallTask) },
-                                onTap: { handleTap(quadrant: .lowEnergySmallTask) }
-                            )
-                        }
-                    }
-
-                    // Right label: Low Energy
-                    VStack(spacing: 0) {
-                        Text("Low")
-                        Text("Energy")
-                    }
-                    .font(.callout)
-                    .fontWeight(.medium)
-                    .frame(width: 70)
-                    .foregroundStyle(.secondary)
-                }
-
-                // Bottom label: Small Task
-                VStack(spacing: 0) {
-                    Text("Small")
-                    Text("Task")
-                }
-                .font(.callout)
-                .fontWeight(.medium)
-                .foregroundStyle(.secondary)
-            }
-            .padding(.horizontal)
-
-            // Uncategorized Tasks
-            if !uncategorizedTasks.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    Divider()
-                        .padding(.vertical, 4)
-
-                    Text("Uncategorized Tasks - Tap a quadrant above to categorize the top task")
-                        .font(.subheadline)
-                        .fontWeight(.medium)
-                        .foregroundStyle(.secondary)
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        ForEach(uncategorizedTasks) { task in
-                            TaskAsLine(item: task)
-                                .padding(.vertical, 2)
-                        }
-                    }
-                }
-                .padding(.horizontal)
-            }
-        }
-        .onDisappear {
-            applyCategorizationsToTasks()
-        }
-    }
-
-    private func tasksForQuadrant(_ quadrant: EnergyEffortQuadrant) -> [TaskItem] {
-        return categorizedTasks
-            .filter { $0.value == quadrant }
-            .compactMap { uuid, _ in
-                dataManager.allTasks.first { $0.uuid == uuid }
-            }
-    }
-
-    private func handleDrop(taskId: String, quadrant: EnergyEffortQuadrant) {
-        guard let task = dataManager.findTask(withUuidString: taskId) else { return }
-
-        withAnimation {
-            categorizedTasks[task.uuid] = quadrant
-        }
-
-        // Apply tags immediately
-        task.applyEnergyEffortQuadrant(quadrant)
-        dataManager.save()
-    }
-
-    private func handleTap(quadrant: EnergyEffortQuadrant) {
-        // Move the first uncategorized task to the tapped quadrant
-        guard let task = uncategorizedTasks.first else { return }
-
-        withAnimation {
-            categorizedTasks[task.uuid] = quadrant
-        }
-
-        // Apply tags immediately
-        task.applyEnergyEffortQuadrant(quadrant)
-        dataManager.save()
-    }
-
-    private func applyCategorizationsToTasks() {
-        for (uuid, quadrant) in categorizedTasks {
-            guard let task = dataManager.allTasks.first(where: { $0.uuid == uuid }) else { continue }
-
-            // Apply quadrant tags
-            task.applyEnergyEffortQuadrant(quadrant)
-        }
-        dataManager.save()
+        content()
+            .padding(16)
+            .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
+            .background(Color.cardFill, in: .rect(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.cardBorder, lineWidth: 1))
     }
 }
 
-// MARK: - Quadrant Drop Zone
+private struct TaskToSort: View {
+    let task: TaskItem
+    let position: Int
+    let total: Int
+    let onSkip: () -> Void
 
-struct QuadrantDropZone: View {
+    var body: some View {
+        SortingCard {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(task.title)
+                        .font(.title3.weight(.semibold))
+                    Text("\(position) of \(total)")
+                        .font(.subheadline)
+                        .monospacedDigit()
+                        .foregroundStyle(Color.secondary)
+                }
+                Spacer(minLength: 8)
+                Button(action: onSkip) {
+                    Text("Skip")
+                        .foregroundStyle(Color.secondary)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut("s", modifiers: [])
+                .help("Leave this task unsorted for now")
+            }
+        }
+        .taskShortcuts(for: task)
+        .draggable(task.id)
+    }
+}
+
+private struct AllSorted: View {
+    let skipped: Int
+
+    var body: some View {
+        SortingCard {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("All done here")
+                    .font(.title3.weight(.semibold))
+                if skipped > 0 {
+                    Text("^[\(skipped) skipped task](inflect: true) will come back next time")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.secondary)
+                }
+            }
+        }
+    }
+}
+
+struct QuadrantTile: View {
     let quadrant: EnergyEffortQuadrant
     let taskCount: Int
-    let isHighlighted: Bool
-    let onDrop: (String) -> Void
     let onTap: () -> Void
-
     @Environment(\.hasShortHeight) private var hasShortHeight
 
     var body: some View {
         Button(action: onTap) {
-            VStack(spacing: 4) {
-                // Quadrant Icon
-                Image(systemName: quadrant.icon)
-                    .font(.title3)
-                    .foregroundStyle(Color.neutralIcon)
-                    // VoiceOver reads the Easy Wins checkmark as "selected"
-                    .accessibilityHidden(true)
-
-                // Quadrant Name
-                Text(quadrant.name)
-                    .font(.caption)
-                    .fontWeight(.medium)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(Color.primary)
-
-                // Task Count (if any)
-                if taskCount > 0 {
-                    Text("\(taskCount)")
-                        .font(.caption2)
-                        .fontWeight(.bold)
-                        .foregroundStyle(Color.primary)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 1)
-                        .background(Color.neutralIcon.opacity(0.25))
-                        .clipShape(.rect(cornerRadius: 6))
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .top) {
+                    Image(systemName: quadrant.icon)
+                        .font(.title2)
+                        .foregroundStyle(Color.neutralIcon)
+                        // VoiceOver reads the Easy Wins checkmark as "selected"
+                        .accessibilityHidden(true)
+                    Spacer()
+                    if taskCount > 0 {
+                        Text(taskCount, format: .number)
+                            .monospacedDigit()
+                    }
                 }
+                Spacer(minLength: 8)
+                Text(quadrant.name)
+                    .fontWeight(.semibold)
+                Text(quadrant.description)
+                    .font(.caption)
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: hasShortHeight ? 64 : 100)
-            .padding(8)
+            .multilineTextAlignment(.leading)
+            .foregroundStyle(Color.primary)
+            .padding(12)
+            .frame(maxWidth: .infinity, minHeight: hasShortHeight ? 84 : 116, maxHeight: .infinity, alignment: .leading)
+            .background(Color.neutralFill, in: .rect(cornerRadius: 10))
+            .contentShape(.rect(cornerRadius: 10))
         }
         .buttonStyle(.plain)
-        .background(Color.neutralFill)
-        .clipShape(.rect(cornerRadius: 8))
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(isHighlighted ? Color.neutralIcon : Color.clear, lineWidth: 1.5)
-        )
-        .dropDestination(for: String.self) { items, _ in
-            for item in items {
-                onDrop(item)
-            }
-            return true
-        }
         .help(quadrant.description)
     }
 }
 
-
 #Preview {
-    let appComponents = setupApp(isTesting: true)
+    let app = setupApp(isTesting: true)
     CompassCheckEnergyEffortMatrix()
-        .environment(appComponents.dataManager)
-        .environment(appComponents.timeProviderWrapper)
+        .environment(app.dataManager)
+        .environment(app.uiState)
+        .environment(app.timeProviderWrapper)
+        .environment(app.preferences)
 }

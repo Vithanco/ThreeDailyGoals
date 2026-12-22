@@ -1,30 +1,45 @@
 //
-//  ReviewPendingResponses.swift
+//  CompassCheckPendingResponses.swift
 //  Three Daily Goals
-//
-//  Created by Klaus Kneupner on 31/01/2024.
 //
 
 import SwiftUI
 import tdgCoreMain
+import tdgCoreWidget
 
 public struct CompassCheckPendingResponses: View {
-    @Environment(CloudPreferences.self) private var preferences
+    @Environment(DataManager.self) private var dataManager
+    @Environment(TimeProviderWrapper.self) private var timeProviderWrapper
+
+    private func lastUpdated(_ task: TaskItem) -> LocalizedStringKey {
+        let timeProvider = timeProviderWrapper.timeProvider
+        guard task.changed < timeProvider.getDate(hoursPrior: 1) else { return "Last updated just now" }
+        return "Last updated \(timeProvider.timeRemaining(for: task.changed))"
+    }
 
     public var body: some View {
-        VStack {
-            Text("Can you close some tasks you wait on?").font(.title2).foregroundStyle(Color.priority)
-            Spacer()
-            Text(
-                "Swipe left in order to close them, or move them back to Open Tasks (you can prioritise them in the next step)."
-            )
-            ListView(whichList: .pendingResponse, enableNavigation: false)
-        }.frame(minHeight: 300, idealHeight: 800, maxHeight: .infinity)
+        CompassCheckStepLayout(
+            title: "Still waiting?", hint: "Close what got an answer. Reopen what needs you again."
+        ) {
+            CompassCheckReviewList(tasks: dataManager.list(which: .pendingResponse)) { task in
+                if task.state == .pendingResponse {
+                    Text(lastUpdated(task))
+                } else {
+                    Text("Back in Open")
+                }
+            } trailing: { task in
+                let isWaiting = task.state == .pendingResponse
+                Button(isWaiting ? "Reopen" : "Undo") {
+                    withAnimation {
+                        dataManager.move(task: task, to: isWaiting ? .open : .pendingResponse)
+                    }
+                }
+                .buttonStyle(.plain)
+                .font(.subheadline)
+                .foregroundStyle(Color.secondary)
+                .frame(minHeight: ColumnRow.minHeight)
+                .accessibilityLabel(isWaiting ? "Reopen \(task.title)" : "Undo reopening \(task.title)")
+            }
+        }
     }
-}
-
-#Preview {
-    // model.stateOfCompassCheck = .pending
-    CompassCheckPendingResponses()
-        .environment(dummyPreferences())
 }

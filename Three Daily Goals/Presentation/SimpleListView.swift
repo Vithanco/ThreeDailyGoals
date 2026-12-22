@@ -49,7 +49,6 @@ struct SimpleListView: View {
     var emptyText: LocalizedStringKey = "(No items found)"
     var hint: String?
     var showsTitle = true
-    var enableNavigation = true
     var onContentHeightChange: ((CGFloat) -> Void)?
     @Environment(\.usesColumnLayout) private var usesColumnLayout
     @Environment(TimeProviderWrapper.self) private var timeProviderWrapper
@@ -75,18 +74,15 @@ struct SimpleListView: View {
         ForEach(headers) { header in
             let tasks = header.filter(items: itemList, timeProvider: timeProviderWrapper.timeProvider)
             if showHeaders, !tasks.isEmpty {
-                Text("Last updated: \(header.name)")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.secondary)
-                    .accessibilityAddTraits(.isHeader)
+                ListHeaderText(header: header)
                     .padding(.horizontal, ColumnRow.padding)
                     .padding(.top, 12)
             }
             ForEach(tasks) { item in
-                if enableNavigation, !isMeasuring {
-                    LinkToTask(item: item)
-                } else {
+                if isMeasuring {
                     TaskAsLine(item: item)
+                } else {
+                    LinkToTask(item: item)
                 }
             }
         }
@@ -179,17 +175,10 @@ struct SimpleListView: View {
                                 .listRowBackground(Color.clear)
                             }
                             ForEach(partialList) { item in
-                                if enableNavigation {
-                                    LinkToTask(item: item)
-                                        .listRowSeparator(.hidden)
-                                        .listRowBackground(Color.clear)
-                                        .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8))
-                                } else {
-                                    TaskAsLine(item: item)
-                                        .listRowSeparator(.hidden)
-                                        .listRowBackground(Color.clear)
-                                        .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8))
-                                }
+                                LinkToTask(item: item)
+                                    .listRowSeparator(.hidden)
+                                    .listRowBackground(Color.clear)
+                                    .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8))
                             }
                         }
                     }

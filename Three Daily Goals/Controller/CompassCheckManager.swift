@@ -76,6 +76,9 @@ public final class CompassCheckManager {
 
     private var lastCompletionAtStart: Date?
 
+    private var dueTasksThatCanWait: Set<UUID> = []
+    private(set) var movedToGraveyard = 0
+
     var currentStep: any CompassCheckStep {
         switch state {
         case .notStarted, .finished:
@@ -171,8 +174,49 @@ public final class CompassCheckManager {
 
     // MARK: - Compass Check Logic
 
+    var agenda: [CompassCheckAgendaItem] {
+        let now = timeProvider.now
+        let tasks = dataManager.allTasks
+        let items = [
+            CompassCheckAgendaItem(
+                stepId: "currentPriorities", title: "Goals to look back on", icon: imgMakePriority,
+                count: tasks.count { $0.state == .priority }),
+            CompassCheckAgendaItem(
+                stepId: "EnergyEffortMatrix", title: "Tasks to sort by energy", icon: imgEemDeepWork,
+                count: tasks.count { $0.isReadyForEnergyEffortSorting(now: now) }),
+            CompassCheckAgendaItem(
+                stepId: "pending", title: "Waiting for a response", icon: imgPendingResponse,
+                count: tasks.count { $0.state == .pendingResponse }),
+            CompassCheckAgendaItem(
+                stepId: "dueDate", title: "Due soon", icon: imgDueSoon, count: dueDateSoon.count),
+        ]
+        let visibleIds = Set(visibleSteps.map(\.id))
+        return items.filter { $0.count > 0 && visibleIds.contains($0.stepId) }
+    }
+
+    var progress: CompassCheckProgress {
+        let visible = visibleSteps
+        let hasWelcome = visible.first is InformStep
+        let index = currentVisibleIndex
+        let number = hasWelcome ? index : index + 1
+        return CompassCheckProgress(
+            segments: visible.count,
+            completed: isFinished ? visible.count : index,
+            step: isFinished || number == 0 ? nil : number,
+            stepCount: hasWelcome ? visible.count - 1 : visible.count
+        )
+    }
+
+    func becomesGoal(_ task: TaskItem) -> Bool {
+        !dueTasksThatCanWait.contains(task.uuid)
+    }
+
+    func toggleBecomesGoal(_ task: TaskItem) {
+        dueTasksThatCanWait.formSymmetricDifference([task.uuid])
+    }
+
     var dueDateSoon: [TaskItem] {
-        dataManager.allTasks.filter { $0.isActive && $0.isDueSoon(timeProvider: timeProvider) }.sorted()
+        dataManager.tasksDueSoon(timeProvider: timeProvider)
     }
 
     func moveAllPrioritiesToOpen() {
@@ -248,6 +292,14 @@ public final class CompassCheckManager {
         return false
     }
 
+    private var isShowingFinishScreen: Bool {
+        isFinished && uiState.showCompassCheckDialog
+    }
+
+    private var isCheckOnScreen: Bool {
+        !isFinished && uiState.showCompassCheckDialog
+    }
+
     @ViewBuilder
     func getCurrentStepView() -> some View {
         currentStep.view(compassCheckManager: self)
@@ -264,7 +316,9 @@ public final class CompassCheckManager {
 
         preferences.clearCompassCheckProgress()
 
-        uiState.showCompassCheckDialog = false
+        if !didFinishCompassCheck {
+            uiState.showCompassCheckDialog = false
+        }
 
         timer.cancelTimer()
 
@@ -274,6 +328,10 @@ public final class CompassCheckManager {
 
         dataManager.updateUndoRedoStatus()
         setupCompassCheckNotification()
+    }
+
+    func closeFinishedCheck() {
+        uiState.showCompassCheckDialog = false
     }
 
     func resumeCompassCheck() {
@@ -298,7 +356,7 @@ public final class CompassCheckManager {
 
         guard let savedStepId = preferences.compassCheckStepIdInCurrentPeriod else {
             // Even with no check underway here, today's reminders are no longer needed
-            if preferences.didCompassCheckToday {
+            if preferences.didCompassCheckToday, !isShowingFinishScreen {
                 endCompassCheck(didFinishCompassCheck: false)
             }
             return
@@ -325,10 +383,12 @@ public final class CompassCheckManager {
     }
 
     func startCompassCheckNow() {
-        if !uiState.showCompassCheckDialog {
+        if !isCheckOnScreen {
             discardOutdatedCheck()
             switch state {
             case .notStarted, .finished:
+                dueTasksThatCanWait = []
+                movedToGraveyard = 0
                 let firstStep = steps.first ?? InformStep()
                 state = .inProgress(firstStep)
                 saveCurrentProgress()
@@ -363,7 +423,7 @@ public final class CompassCheckManager {
             return
         }
 
-        if uiState.showCompassCheckDialog {
+        if isCheckOnScreen {
             return
         }
 
@@ -384,8 +444,6 @@ public final class CompassCheckManager {
         }
 
         let time = when ?? nextRegularCompassCheckTime
-
-        uiState.showCompassCheckDialog = false
 
         guard preferences.autoCompassCheckEnabled else {
             timer.cancelTimer()
@@ -489,7 +547,14 @@ public final class CompassCheckManager {
     // MARK: - State Machine Helper Methods
 
     private func executeCurrentStep() {
-        currentStep.act(dataManager: dataManager, timeProvider: timeProvider, preferences: preferences)
+        switch currentStep {
+        case let step as DueDateStep:
+            step.act(dataManager: dataManager, timeProvider: timeProvider, except: dueTasksThatCanWait)
+        case let step as MoveToGraveyardStep:
+            movedToGraveyard += step.buryOldTasks(dataManager: dataManager, preferences: preferences)
+        default:
+            currentStep.act(dataManager: dataManager, timeProvider: timeProvider, preferences: preferences)
+        }
     }
 
     private func processSilentSteps() {

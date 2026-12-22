@@ -12,7 +12,7 @@ import tdgCoreMain
 public struct DueDateStep: @MainActor CompassCheckStep {
     public let id: String = "dueDate"
     public let name: String = "Due Date Check"
-    public let description: String = "Automatically moves tasks with upcoming due dates to your priority list."
+    public let description: String = "Makes tasks that are due soon today's goals, unless they can wait."
     public let isSilent: Bool = false
 
     @ViewBuilder
@@ -21,20 +21,20 @@ public struct DueDateStep: @MainActor CompassCheckStep {
     }
 
     public func act(dataManager: DataManager, timeProvider: TimeProvider, preferences: CloudPreferences) {
-        // Move all due soon tasks to priority
-        let dueSoon = getDueDateSoonTasks(dataManager: dataManager, timeProvider: timeProvider)
-        for task in dueSoon {
-            dataManager.move(task: task, to: .priority)
+        act(dataManager: dataManager, timeProvider: timeProvider, except: [])
+    }
+
+    func act(dataManager: DataManager, timeProvider: TimeProvider, except tasksThatCanWait: Set<UUID>) {
+        for task in dataManager.tasksDueSoon(timeProvider: timeProvider) {
+            if !tasksThatCanWait.contains(task.uuid) {
+                dataManager.move(task: task, to: .priority)
+            } else if task.state == .priority {
+                dataManager.move(task: task, to: .open)
+            }
         }
     }
 
     public func isApplicable(dataManager: DataManager, timeProvider: TimeProvider) -> Bool {
-        // Only show this step if there are tasks due soon
-        return !getDueDateSoonTasks(dataManager: dataManager, timeProvider: timeProvider).isEmpty
-    }
-
-    // Helper method to get tasks due soon (moved from CompassCheckManager)
-    private func getDueDateSoonTasks(dataManager: DataManager, timeProvider: TimeProvider) -> [TaskItem] {
-        dataManager.allTasks.filter { $0.isActive && $0.isDueSoon(timeProvider: timeProvider) }.sorted()
+        return !dataManager.tasksDueSoon(timeProvider: timeProvider).isEmpty
     }
 }

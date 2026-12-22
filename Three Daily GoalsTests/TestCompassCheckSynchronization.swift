@@ -441,6 +441,7 @@ struct TestCompassCheckOnTwoDevices {
         func completeCheck() {
             manager.startCompassCheckNow()
             manager.endCompassCheck(didFinishCompassCheck: true)
+            manager.closeFinishedCheck()
         }
     }
 

@@ -66,6 +66,10 @@ public final class DataManager {
         return filtered.sorted { $0.changed < $1.changed }
     }
 
+    func tasksDueSoon(timeProvider: TimeProvider) -> [TaskItem] {
+        allTasks.filter { $0.isActive && $0.isDueSoon(timeProvider: timeProvider) }.sorted()
+    }
+
     var nrOfTasks: Int {
        return ( try? modelContext.fetchCount(FetchDescriptor<TaskItem>())) ?? 0
     }

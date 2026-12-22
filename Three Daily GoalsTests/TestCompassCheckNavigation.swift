@@ -406,7 +406,7 @@ struct TestCompassCheckNavigation {
     // MARK: - Finish Button Behavior Tests
 
     @Test
-    func testFinishButtonClosesWindowAfterLastStep() throws {
+    func finishingTheLastStepShowsTheFinishScreen() throws {
         let appComponents = setupApp(isTesting: true, timeProvider: createMockTimeProvider(fixedNow: Date()))
         let compassCheckManager = appComponents.compassCheckManager
         let uiState = appComponents.uiState
@@ -426,14 +426,10 @@ struct TestCompassCheckNavigation {
 
         #expect(iterationCount < maxIterations, "Should finish within reasonable number of steps")
 
-        // After finishing last step:
-        // 1. Dialog should be closed
-        #expect(uiState.showCompassCheckDialog == false, "Window should close after finish button is pressed on last step")
+        #expect(uiState.showCompassCheckDialog == true, "The finish screen should show after the last step")
 
-        // 2. State should be finished
         #expect(compassCheckManager.isFinished == true, "Compass check should be marked as finished")
 
-        // 3. Saved progress should be cleared
         #expect(appComponents.preferences.currentCompassCheckStepId == nil, "Progress should be cleared after completion")
     }
 }

@@ -31,9 +31,11 @@ public struct MoveToGraveyardStep: @MainActor CompassCheckStep {
     }
 
     public func act(dataManager: DataManager, timeProvider: TimeProvider, preferences: CloudPreferences) {
-        // This is where the actual work happens - move old tasks to graveyard
-        let killedCount = dataManager.killOldTasks(expireAfter: preferences.expiryAfter, preferences: preferences)
-        debugPrint("MoveToGraveyardStep: Moved \(killedCount) old tasks to graveyard")
+        _ = buryOldTasks(dataManager: dataManager, preferences: preferences)
+    }
+
+    func buryOldTasks(dataManager: DataManager, preferences: CloudPreferences) -> Int {
+        dataManager.killOldTasks(expireAfter: preferences.expiryAfter, preferences: preferences)
     }
 
     public func isApplicable(dataManager: DataManager, timeProvider: TimeProvider) -> Bool {

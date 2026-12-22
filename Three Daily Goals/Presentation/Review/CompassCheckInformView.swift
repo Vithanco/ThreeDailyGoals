@@ -1,51 +1,42 @@
 //
-//  Inform.swift
+//  CompassCheckInformView.swift
 //  Three Daily Goals
-//
-//  Created by Klaus Kneupner on 31/01/2024.
 //
 
 import SwiftUI
 import tdgCoreMain
+import tdgCoreWidget
 
 public struct CompassCheckInformView: View {
-    @Environment(CloudPreferences.self) private var preferences
     @Environment(CompassCheckManager.self) private var compassCheckManager
 
     public var body: some View {
-        VStack(spacing: 16) {
-            // Enhanced streak display
-            VStack(spacing: 8) {
-                Text("Current Streak")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(Color.priority)
+        let agenda = compassCheckManager.agenda
 
-                StreakView()
-                    .padding(.horizontal, 8)
+        VStack(spacing: 20) {
+            CompassCheckHero(
+                segments: compassCheckManager.progress.segments, completed: 0, title: "Ready for a look around?",
+                hint: "A few minutes now, a clear day after.")
+            if !agenda.isEmpty {
+                CompassCheckList {
+                    ForEach(agenda) { item in
+                        HStack(spacing: ColumnRow.spacing) {
+                            Image(systemName: item.icon)
+                                .foregroundStyle(Color.neutralIcon)
+                                .frame(width: ColumnRow.iconWidth)
+                                .accessibilityHidden(true)
+                            Text(item.title)
+                            Spacer()
+                            Text(item.count, format: .number)
+                                .monospacedDigit()
+                                .foregroundStyle(Color.secondary)
+                        }
+                        .compassCheckRow()
+                        .accessibilityElement(children: .combine)
+                    }
+                }
             }
-
-            Spacer(minLength: 10)
-
-            Text("It is about time to do a Compass Check and review your tasks")
-                .font(.title2)
-                .foregroundStyle(Color.priority)
-                .frame(maxWidth: 300, maxHeight: .infinity)
-                .multilineTextAlignment(.center)
-
-            Text(
-                "The Compass Check is where the \"daily magic\" happens. By reviewing your tasks daily you can stay on top of your work."
-            )
-            .font(.subheadline.weight(.medium))
-            .foregroundStyle(.secondary)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 16)
         }
-        .frame(maxWidth: 320, maxHeight: 400)
-        .padding(16)
+        .frame(maxWidth: 480)
     }
 }
-
-//#Preview {
-//    CompassCheckInformView()
-//        .environment(dummyViewModel())
-//}

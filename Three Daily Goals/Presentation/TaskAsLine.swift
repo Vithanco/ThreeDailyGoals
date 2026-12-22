@@ -67,23 +67,7 @@ struct TaskAsLine: View {
         }
         #if os(macOS)
         .contextMenu {
-            if item.canBeMovedToOpen {
-                dataManager.openButton(item: item)
-            }
-            if item.canBeMadePriority {
-                dataManager.priorityButton(item: item)
-            }
-            if item.canBeMovedToPendingResponse {
-                dataManager.waitForResponseButton(item: item)
-            }
-            if item.canBeClosed {
-                dataManager.closeButton(item: item)
-                dataManager.killButton(item: item)
-            }
-            if item.canBeDeleted {
-                Divider()
-                dataManager.deleteButton(item: item, uiState: uiState)
-            }
+            TaskMenuActions(item: item)
         }
         .onHover { hovering in
             isHovered = hovering
@@ -111,35 +95,7 @@ struct TaskAsLine: View {
                 .environment(timeProviderWrapper)
         }
         #else
-        .contextMenu {
-            EmptyView()
-        } preview: {
-            TaskPreviewCard(item: item)
-                .environment(preferences)
-                .environment(dataManager)
-                .environment(uiState)
-                .environment(timeProviderWrapper)
-        }
-        .swipeActions(edge: .leading) {
-            if item.canBeMovedToOpen {
-                dataManager.openButton(item: item).tint(Color.neutral600)
-            }
-            if item.canBeMadePriority {
-                dataManager.priorityButton(item: item).tint(Color.priority)
-            }
-        }
-        .swipeActions(edge: .trailing) {
-            if item.canBeMovedToPendingResponse {
-                dataManager.waitForResponseButton(item: item).tint(Color.neutral600)
-            }
-            if item.canBeClosed {
-                dataManager.killButton(item: item).tint(Color.neutral800)
-                dataManager.closeButton(item: item).tint(Color.closed)
-            }
-            if item.canBeDeleted {
-                dataManager.deleteButton(item: item, uiState: uiState)
-            }
-        }
+        .modifier(TaskShortcuts(item: item, showsMenu: false))
         #endif
     }
 }

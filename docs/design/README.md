@@ -26,6 +26,7 @@ This repository owns the design system. It is the source of truth for every visu
 | SF Symbol table below | `tdgCore/Sources/tdgCoreWidget/Helpers/IconsRelated.swift` |
 | Tag chip (`.tdg-tag`) | `tdgCore/Sources/tdgCoreMain/Presentation/TagView.swift` |
 | Window layout (`preview/window-macos.html`) | `RegularMainView.swift` and the views in its columns |
+| Compass Check (`preview/compass-check.html`) | `Three Daily Goals/Presentation/Review/` |
 | Energy filter (`.tdg-energy-filter`) | `Three Daily Goals/Presentation/EnergyFilterView.swift` |
 
 The app uses SwiftUI Dynamic Type and HIG spacing. The px values in this folder describe the web and the previews; translate them into idiomatic SwiftUI rather than matching them pixel for pixel.
@@ -160,6 +161,19 @@ The column layout is calm because size, boxes and edges are used sparingly. See 
 - **Rare actions live in the menu bar** on the Mac: import, export, statistics, undo, redo. iPad keeps them in the toolbar.
 - Rows are at least 44pt high on iPad.
 
+### Compass Check
+A calm daily ritual, one question at a time. See `preview/compass-check.html`.
+
+- **One question per step** as the title, in the normal text color, with one short line below it. Left-aligned; only the welcome and the finish are centered.
+- **The dial** shows progress: one segment per step, and a needle that comes full circle at the finish. Orange while the check runs, green once it is done.
+- **One strong button** at the bottom: Start, Next, Finish. It is solid orange, except on the finish screen, where the check is done and Done is outlined.
+- **Later** leaves the check. Progress is kept.
+- **Visible actions:** a circle closes a task, a star makes it a goal. Swiping and the context menu are shortcuts, never the only way.
+- **Closed tasks stay in place**, struck through, until the step ends, so a slip can be undone.
+- **Sorting shows one task at a time** above the four energy tiles.
+- **Three goal slots** stay visible while choosing. A fourth goal is possible, but no slot invites it.
+- **Narrow column**, about 520pt at most. Choosing goals puts tasks and goals side by side where there is room. iPad shows a sheet, Mac its own window.
+
 ### Cards
 On iPhone, in widgets and on the website. Mac and iPad use plain rows instead.
 - `border-radius: 10–12px` (app: `clipShape(.rect(cornerRadius: 10))`)
@@ -209,7 +223,7 @@ Filters a list by Energy-Effort Matrix quadrant. It sits below the list, directl
 See `preview/components-energy-filter.html`.
 
 ### Animations
-- No custom animations in the app (SwiftUI system animations)
+- No custom animations in the app (SwiftUI system animations). The Compass Check needle turns with a system animation, and not at all with Reduce Motion
 - Website screenshot slider: `transition: transform 0.3s ease, box-shadow 0.3s ease`
 - Hover: `translateY(-4px)` on screenshot cards; `scale(105%)` on social icons; `scale(102%)` on tags
 
@@ -255,6 +269,8 @@ The app exclusively uses **Apple SF Symbols** — no external icon libraries, no
 | `imgGraveyard` | `archivebox` | Graveyard/dead state |
 | `imgPendingResponse` | `clock` | Waiting state |
 | `imgPriority` | `star.fill` | Priority/today |
+| `imgMakePriority` | `star` | Make a task a goal |
+| `imgRemove` | `xmark` | Take a task off Today's Goals |
 | `imgCompassCheck` | `safari` | Compass Check nav |
 | `imgStreak` | `flame` | Streak display |
 | `imgStreakActive` | `flame.fill` | Active streak |
@@ -324,6 +340,7 @@ preview/
   components-tags-macos.html ← Proposed tag chip v2 on macOS (label picker, filter bar) + SwiftUI TagChip
   components-energy-filter.html ← Energy filter below a list
   components-streak.html     ← Streak & compass check widgets
+  compass-check.html         ← Every Compass Check step on iPhone and Mac, clickable
   window-macos.html          ← The Mac window: during the day, before the Compass Check, dark
   logo-usage.html            ← Logo usage guidelines
 
