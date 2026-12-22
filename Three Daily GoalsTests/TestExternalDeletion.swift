@@ -5,8 +5,6 @@ import tdgCoreMain
 
 @testable import Three_Daily_Goals
 
-/// The MCP server and iCloud delete tasks behind the app's back. Such a task still looks valid,
-/// but reading its comments or attachments crashes the app if they aren't loaded yet.
 @MainActor
 struct TestExternalDeletion {
     private let url: URL

@@ -153,11 +153,7 @@ let updateTaskTool = Tool(
     inputSchema: .object([
         "type": .string("object"),
         "properties": .object([
-            "id": .object([
-                "type": .string("string"),
-                "description": .string(
-                    "The task ID — full UUID, short ID (e.g. TDG-A1B2C3D4), or bare 8-char hex (required)"),
-            ]),
+            "id": taskIdProperty,
             "title": .object([
                 "type": .string("string"),
                 "description": .string("New title"),
@@ -200,11 +196,7 @@ let manageTagsTool = Tool(
     inputSchema: .object([
         "type": .string("object"),
         "properties": .object([
-            "id": .object([
-                "type": .string("string"),
-                "description": .string(
-                    "The task ID — full UUID, short ID (e.g. TDG-A1B2C3D4), or bare 8-char hex (required)"),
-            ]),
+            "id": taskIdProperty,
             "action": .object([
                 "type": .string("string"),
                 "description": .string("Tag action: add, remove, or set"),
@@ -228,11 +220,7 @@ let addCommentTool = Tool(
     inputSchema: .object([
         "type": .string("object"),
         "properties": .object([
-            "id": .object([
-                "type": .string("string"),
-                "description": .string(
-                    "The task ID — full UUID, short ID (e.g. TDG-A1B2C3D4), or bare 8-char hex (required)"),
-            ]),
+            "id": taskIdProperty,
             "text": .object([
                 "type": .string("string"),
                 "description": .string("The comment (required)"),
@@ -250,16 +238,17 @@ let deleteTaskTool = Tool(
     inputSchema: .object([
         "type": .string("object"),
         "properties": .object([
-            "id": .object([
-                "type": .string("string"),
-                "description": .string(
-                    "The task ID — full UUID, short ID (e.g. TDG-A1B2C3D4), or bare 8-char hex (required)"),
-            ])
+            "id": taskIdProperty
         ]),
         "required": .array([.string("id")]),
     ]),
     annotations: .init(destructiveHint: true, idempotentHint: false, openWorldHint: false)
 )
+
+private let taskIdProperty: Value = .object([
+    "type": .string("string"),
+    "description": .string("The task ID — full UUID, short ID (e.g. TDG-A1B2C3D4), or bare 8-char hex (required)"),
+])
 
 private func stateNames(_ states: [TaskItemState]) -> Value {
     .array(states.map { .string($0.apiName) })

@@ -26,8 +26,6 @@ struct StateCommentDeleteTests {
         return id
     }
 
-    // MARK: - States
-
     @Test(arguments: ["priority", "pendingResponse", "closed", "dead"])
     func tasksCanMoveToEveryStateAndBack(state: String) async throws {
         let id = try await createTask(in: state)
@@ -64,8 +62,6 @@ struct StateCommentDeleteTests {
         #expect(try await server.task(id)["title"] as? String == "Old")
     }
 
-    // MARK: - Comments
-
     @Test func commentsAreTrimmedAndCountAsActivity() async throws {
         let id = try await server.createTask()
         let changed = try await server.task(id)["changed"] as? String
@@ -86,8 +82,6 @@ struct StateCommentDeleteTests {
 
         #expect(try await history(id).isEmpty)
     }
-
-    // MARK: - Deletion
 
     @Test(arguments: ["closed", "dead"])
     func deletingRemovesTheTaskWithItsHistoryAndAttachments(state: String) async throws {
@@ -128,8 +122,6 @@ struct StateCommentDeleteTests {
 
         #expect(try await server.task(id)["state"] as? String == state)
     }
-
-    // MARK: - Shared
 
     @Test(arguments: ["delete_task", "add_comment"])
     func unknownTasksAreReported(tool: String) async throws {
