@@ -256,3 +256,23 @@ struct CloudPreferencesSyncTests {
         #expect(next.timeIntervalSince(time.getCompassCheckInterval().end) < Seconds.fullDay)
     }
 }
+
+@Suite("Check time")
+@MainActor
+struct CheckTimeTests {
+    private let store = TestPreferences()
+    private let time = MockTimeProvider(fixedNow: Date(timeIntervalSince1970: 1_797_700_000))
+
+    @Test("Given no check time was ever chosen, when it is read, then it is 18:00")
+    func neverChosen() {
+        let preferences = CloudPreferences(store: store, timeProvider: time)
+        #expect(preferences.compassCheckTime == time.todayAt(hour: 18, min: 0))
+    }
+
+    @Test("Given midnight was chosen, when it is read, then it is 00:00")
+    func midnight() {
+        CloudPreferences(store: store, timeProvider: time).compassCheckTime = time.todayAt(hour: 0, min: 0)
+        let preferences = CloudPreferences(store: store, timeProvider: time)
+        #expect(preferences.compassCheckTime == time.todayAt(hour: 0, min: 0))
+    }
+}

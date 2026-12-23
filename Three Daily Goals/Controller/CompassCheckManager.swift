@@ -59,9 +59,8 @@ public final class CompassCheckManager {
         category: String(describing: CompassCheckManager.self)
     )
 
-    private var notificationTask: Task<Void, Never>?
-
     let timer: CompassCheckTimer = .init()
+    private(set) var nextOpening: Date?
 
     var state: CompassCheckState = .notStarted {
         didSet {
@@ -292,7 +291,7 @@ public final class CompassCheckManager {
         isFinished && uiState.showCompassCheckDialog
     }
 
-    private var isCheckOnScreen: Bool {
+    var isCheckOnScreen: Bool {
         !isFinished && uiState.showCompassCheckDialog
     }
 
@@ -303,7 +302,7 @@ public final class CompassCheckManager {
 
     func cancelCompassCheck() {
         uiState.showCompassCheckDialog = false
-        setupCompassCheckNotification()
+        rescheduleWhileRunning()
     }
 
     func endCompassCheck(didFinishCompassCheck: Bool) {
@@ -397,26 +396,30 @@ public final class CompassCheckManager {
     }
 
     var nextRegularCompassCheckTime: Date {
-        var result = self.preferences.compassCheckTime
-        if timeProvider.isDate(preferences.lastCompassCheck, inSameDayAs: result) {
-            result = timeProvider.addADay(result)
-        } else {
-            if result < timeProvider.now {
-                // Gives the app time to load
-                return timeProvider.now.addingTimeInterval(Seconds.oneMin)
-            }
-        }
-        return result
+        let isOverdue =
+            !preferences.didCompassCheckToday && preferences.compassCheckTime <= timeProvider.now
+            && !timeProvider.isToday(preferences.lastCompassCheck)
+        // Gives the app time to load
+        return isOverdue ? timeProvider.now.addingTimeInterval(Seconds.oneMin) : nextCheckTimeWhileRunning
     }
 
-    /// Unlike at launch, a time that has already passed must not open the check right after it was set.
-    var checkTimeAfterSettingsChange: Date {
-        let hasPassed = preferences.compassCheckTime < timeProvider.now
-        return hasPassed ? preferences.nextCompassCheckTime : nextRegularCompassCheckTime
+    var nextCheckTimeWhileRunning: Date {
+        // Before the first check, lastCompassCheck is the launch time
+        let isFirstDay = !preferences.hasDoneCompassCheck && timeProvider.isToday(preferences.lastCompassCheck)
+        return isFirstDay ? timeProvider.addADay(preferences.compassCheckTime) : preferences.nextOpenCheckTime
     }
 
-    func rescheduleAfterSettingsChange() {
-        setupCompassCheckNotification(when: checkTimeAfterSettingsChange)
+    func rescheduleWhileRunning() {
+        reschedule(openingAt: nextCheckTimeWhileRunning)
+    }
+
+    var areRemindersBlocked: Bool { pushNotificationManager.areRemindersBlocked }
+    var nextReminder: Date? { pushNotificationManager.nextReminder }
+    var isTodaysReminderSkipped: Bool { pushNotificationManager.isTodaysReminderSkipped }
+
+    /// Leaves the opening time alone: a check that became due in the background still has to open.
+    func onBecomeActive() {
+        pushNotificationManager.rescheduleReminders()
     }
 
     func onCCNotification() {
@@ -441,29 +444,26 @@ public final class CompassCheckManager {
         }
     }
 
-    func setupCompassCheckNotification(when: Date? = nil) {
-        Task {
-            await pushNotificationManager.scheduleSystemPushNotification(model: self)
-            await pushNotificationManager.scheduleStreakReminderNotification()
-        }
+    func setupCompassCheckNotification() {
+        reschedule(openingAt: nextRegularCompassCheckTime)
+    }
 
-        let time = when ?? nextRegularCompassCheckTime
+    private func reschedule(openingAt time: Date) {
+        pushNotificationManager.rescheduleReminders()
+        scheduleOpening(at: time)
+    }
 
-        notificationTask?.cancel()
+    private func scheduleOpening(at time: Date) {
         timer.cancelTimer()
+        nextOpening = preferences.autoCompassCheckEnabled ? time : nil
+        guard nextOpening != nil else { return }
 
-        guard preferences.autoCompassCheckEnabled, !preferences.didCompassCheckToday else { return }
-
-        notificationTask = Task {
-            let isAuthorized = await pushNotificationManager.checkNotificationAuthorization()
-            if isAuthorized, !Task.isCancelled {
-                timer.setTimer(forWhen: time) {
-                    Task {
-                        do {
-                            await self.onCCNotification()
-                        }
-                    }
-                }
+        // The timer runs on the real clock, which isn't the one of the time provider in tests
+        timer.setTimer(forWhen: Date.now.addingTimeInterval(time.timeIntervalSince(timeProvider.now))) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.onCCNotification()
+                self.scheduleOpening(at: self.nextCheckTimeWhileRunning)
             }
         }
     }
