@@ -27,6 +27,8 @@ import tdgCoreMain
                     TagSections(usage: usage) { TagUsageRow(tag: $0) }
                 }
                 .listStyle(.sidebar)
+                // The sidebar's grey would continue behind the settings tabs
+                .scrollContentBackground(.hidden)
                 .frame(width: 200)
                 Divider()
                 Group {
