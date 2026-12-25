@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 import SwiftUI
+import UserNotifications
 import WidgetKit
 import tdgCoreMain
 
@@ -18,9 +19,10 @@ public struct AppComponents {
 }
 
 @MainActor
-public func setupApp(
+func setupApp(
     isTesting: Bool, timeProvider: TimeProvider? = nil, loaderForTests: TestDataLoader? = nil,
-    preferences: CloudPreferences? = nil, compassCheckSteps: [any CompassCheckStep] = CompassCheckManager.DEFAULT_STEPS
+    preferences: CloudPreferences? = nil, compassCheckSteps: [any CompassCheckStep] = CompassCheckManager.DEFAULT_STEPS,
+    reminderCenter: (any ReminderCenter)? = nil
 ) -> AppComponents {
 
     // MARK: - Step 1: Create TimeProvider (needed by everything)
@@ -97,10 +99,7 @@ public func setupApp(
     if let customPreferences = preferences {
         finalPreferences = customPreferences
     } else if isTesting {
-        let store: KeyValueStorage = TestPreferences()
-        store.set(18, forKey: StorageKeys.compassCheckTimeHour)
-        store.set(0, forKey: StorageKeys.compassCheckTimeMinute)
-        finalPreferences = CloudPreferences(store: store, timeProvider: finalTimeProvider)
+        finalPreferences = CloudPreferences(store: TestPreferences(), timeProvider: finalTimeProvider)
         finalPreferences.lastCompassCheck = finalTimeProvider.now
     } else {
         let cloudStore = CloudKeyValueStore(store: NSUbiquitousKeyValueStore.default)
@@ -123,8 +122,10 @@ public func setupApp(
     let dataManager = DataManager(modelContext: finalModelContext, timeProvider: finalTimeProvider)
 
     // MARK: - Step 6: Create Push Notification Manager with dependencies
+    // Sample data must not replace the reminders of the real app
+    let finalReminderCenter = reminderCenter ?? (isTesting ? nil : UNUserNotificationCenter.current())
     let pushNotificationManager = PushNotificationManager(
-        preferences: finalPreferences, timeProvider: finalTimeProvider)
+        preferences: finalPreferences, timeProvider: finalTimeProvider, center: finalReminderCenter)
 
     // MARK: - Step 7: Create Compass Check Manager
     let compassCheckManager = CompassCheckManager(
@@ -137,6 +138,7 @@ public func setupApp(
     )
 
     // MARK: - Step 8: Set up Cross-Component Dependencies
+    pushNotificationManager.handleReminders(with: compassCheckManager)
     uiState.newItemProducer = dataManager
     dataManager.widgetUpdater = finalPreferences
     dataManager.itemSelector = uiState
@@ -146,7 +148,7 @@ public func setupApp(
         compassCheckManager?.onPreferencesChange()
     }
     finalPreferences.onCheckScheduleChange = { [weak compassCheckManager] in
-        compassCheckManager?.rescheduleAfterSettingsChange()
+        compassCheckManager?.rescheduleWhileRunning()
     }
     // Only redraws: this device may not have the tasks yet that go with another device's priorities
     finalPreferences.onWidgetDataChange = { [weak dataManager] in

@@ -57,6 +57,36 @@ struct PreferenceToolTests {
         #expect(preferences["short_id_prefix"] as? String == "HOME")
     }
 
+    private func preferencesReadByAIClient(from store: TestPreferences) async throws -> [String: Any] {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = PreferencesFile(folder: folder)
+        _ = MirroredKeyValueStore(store: store, file: file)
+        return try await MCPTestServer(preferences: file.read()).object("get_preferences")
+    }
+
+    @Test("Given no check time was ever chosen, when an AI client reads the preferences, then it is 18:00")
+    func checkTimeNeverChosen() async throws {
+        let preferences = try await preferencesReadByAIClient(from: TestPreferences())
+        #expect(preferences["compass_check_time"] as? String == "18:00")
+    }
+
+    @Test("Given midnight was chosen, when an AI client reads the preferences, then the check time is 00:00")
+    func midnightChosen() async throws {
+        let store = TestPreferences()
+        store.set(0, forKey: .compassCheckTimeHour)
+        store.set(0, forKey: .compassCheckTimeMinute)
+        let preferences = try await preferencesReadByAIClient(from: store)
+        #expect(preferences["compass_check_time"] as? String == "00:00")
+    }
+
+    @Test("Given the reminder switch was never touched, when an AI client reads the preferences, then reminders are on")
+    func reminderSwitchNeverTouched() async throws {
+        let preferences = try await preferencesReadByAIClient(from: TestPreferences())
+        #expect(preferences["notifications_enabled"] as? Bool == true)
+    }
+
     @Test func shortIdsUseTheConfiguredPrefix() async throws {
         let server = try MCPTestServer(preferences: store(lastCheckHoursAgo: 1))
         let id = try await server.createTask()

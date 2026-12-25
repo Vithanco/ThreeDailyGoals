@@ -400,7 +400,7 @@ struct TestCompassCheckSynchronization {
     }
 }
 
-private final class MovableTimeProvider: TimeProvider, @unchecked Sendable {
+final class MovableTimeProvider: TimeProvider, @unchecked Sendable {
     var now: Date
     let calendar = Calendar.current
 

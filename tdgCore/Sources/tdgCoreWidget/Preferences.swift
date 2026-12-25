@@ -82,13 +82,13 @@ public struct StorageKeys: Sendable {
 }
 
 public protocol KeyValueStorage {
-    func int(forKey key: StorageKeys) -> Int
+    func int(forKey key: StorageKeys) -> Int?
     func set(_ value: Int, forKey key: StorageKeys)
 
     func string(forKey key: StorageKeys) -> String?
     func set(_ aString: String?, forKey key: StorageKeys)
 
-    func bool(forKey key: StorageKeys, default defaultValue: Bool) -> Bool
+    func bool(forKey key: StorageKeys) -> Bool?
     func set(_ value: Bool, forKey key: StorageKeys)
 
     func observeExternalChanges(_ handler: @escaping @MainActor @Sendable () -> Void)
@@ -130,8 +130,8 @@ public class CloudKeyValueStore: KeyValueStorage {
             })
     }
 
-    public func int(forKey key: StorageKeys) -> Int {
-        return Int(store.longLong(forKey: key.id))
+    public func int(forKey key: StorageKeys) -> Int? {
+        return store.object(forKey: key.id) as? Int
     }
 
     public func set(_ value: Int, forKey key: StorageKeys) {
@@ -146,8 +146,8 @@ public class CloudKeyValueStore: KeyValueStorage {
         store.set(aString, forKey: key.id)
     }
 
-    public func bool(forKey key: StorageKeys, default defaultValue: Bool) -> Bool {
-        return store.object(forKey: key.id) as? Bool ?? defaultValue
+    public func bool(forKey key: StorageKeys) -> Bool? {
+        return store.object(forKey: key.id) as? Bool
     }
 
     public func set(_ value: Bool, forKey key: StorageKeys) {
@@ -166,7 +166,7 @@ final public class CloudPreferences {
     public var onExternalChange: (() -> Void)?
     /// Called after a value the widgets show changed, on this device or another one.
     public var onWidgetDataChange: (() -> Void)?
-    /// Called after the check time, auto-open or reminders changed on this device.
+    /// Called after the check time, auto-open or reminders changed, on this device or another one.
     public var onCheckScheduleChange: (() -> Void)?
 
     // Cached because @Observable can't see changes inside the store
@@ -175,6 +175,7 @@ final public class CloudPreferences {
     private var _lastCompassCheck: Date?
     private var _expiryAfter: Int = 30
     private var _compassCheckStepToggles: [String: Bool] = [:]
+    private var checkSchedule: CheckSchedule
 
     private static let minimumExpiryAfter = 9
     private static let defaultExpiryAfter = 30
@@ -182,9 +183,10 @@ final public class CloudPreferences {
     public init(store: KeyValueStorage, timeProvider: TimeProvider = RealTimeProvider()) {
         self.store = store
         self.timeProvider = timeProvider
+        self.checkSchedule = CheckSchedule(storedIn: store)
 
-        self._daysOfCompassCheck = store.int(forKey: StorageKeys.daysOfCompassCheck)
-        self._longestStreak = store.int(forKey: StorageKeys.longestStreak)
+        self._daysOfCompassCheck = store.int(forKey: StorageKeys.daysOfCompassCheck) ?? 0
+        self._longestStreak = store.int(forKey: StorageKeys.longestStreak) ?? 0
         self._lastCompassCheck = Self.storedLastCompassCheck(in: store)
         self.launchTime = timeProvider.now
         self._expiryAfter = Self.storedExpiryAfter(in: store)
@@ -203,7 +205,7 @@ final public class CloudPreferences {
 
     /// Falls back to the default for missing values: an expiry of 0 days would send every task to the graveyard.
     private static func storedExpiryAfter(in store: KeyValueStorage) -> Int {
-        let stored = store.int(forKey: StorageKeys.expiryAfter)
+        let stored = store.int(forKey: StorageKeys.expiryAfter) ?? defaultExpiryAfter
         return stored < minimumExpiryAfter ? defaultExpiryAfter : stored
     }
 
@@ -213,11 +215,6 @@ final public class CloudPreferences {
         } else {
             self.init(
                 store: CloudKeyValueStore(store: NSUbiquitousKeyValueStore.default), timeProvider: timeProvider)
-
-            if store.string(forKey: StorageKeys.lastCompassCheckString) == nil {
-                store.set(18, forKey: StorageKeys.compassCheckTimeHour)
-                store.set(0, forKey: StorageKeys.compassCheckTimeMinute)
-            }
         }
     }
 
@@ -226,7 +223,7 @@ final public class CloudPreferences {
     private func mergeStreakIntoStore() {
         guard let localDate = _lastCompassCheck, let syncedDate = Self.storedLastCompassCheck(in: store) else { return }
         let local = (date: localDate, streak: _daysOfCompassCheck)
-        let synced = (date: syncedDate, streak: store.int(forKey: StorageKeys.daysOfCompassCheck))
+        let synced = (date: syncedDate, streak: store.int(forKey: StorageKeys.daysOfCompassCheck) ?? 0)
         let localIsLater = localDate > syncedDate
         let (earlier, later) = localIsLater ? (synced, local) : (local, synced)
 
@@ -262,7 +259,7 @@ final public class CloudPreferences {
 
     /// iCloud replaces the value, also with a lower one from a device that didn't know the record yet.
     private func mergeLongestStreak() {
-        let synced = store.int(forKey: StorageKeys.longestStreak)
+        let synced = store.int(forKey: StorageKeys.longestStreak) ?? 0
         if synced < _longestStreak {
             store.set(_longestStreak, forKey: StorageKeys.longestStreak)
         } else {
@@ -270,15 +267,24 @@ final public class CloudPreferences {
         }
     }
 
+    /// Reports only real changes: rescheduling would drop an overdue check that is about to open.
+    private func reloadCheckSchedule() {
+        let stored = CheckSchedule(storedIn: store)
+        guard stored != checkSchedule else { return }
+        checkSchedule = stored
+        onCheckScheduleChange?()
+    }
+
     private func refreshFromStore() {
         mergeLongestStreak()
         mergeStreakIntoStore()
-        _daysOfCompassCheck = store.int(forKey: StorageKeys.daysOfCompassCheck)
+        _daysOfCompassCheck = store.int(forKey: StorageKeys.daysOfCompassCheck) ?? 0
         if let date = Self.storedLastCompassCheck(in: store) {
             _lastCompassCheck = date
         }
         _expiryAfter = Self.storedExpiryAfter(in: store)
         _compassCheckStepToggles = [:]
+        reloadCheckSchedule()
         onExternalChange?()
         onWidgetDataChange?()
     }
@@ -302,10 +308,14 @@ extension CloudPreferences {
 
     public var nextCompassCheckTime: Date {
         var result = compassCheckTime
-        if result < timeProvider.now {
+        if result <= timeProvider.now {
             result = timeProvider.addADay(result)
         }
         return result
+    }
+
+    public var nextOpenCheckTime: Date {
+        didCompassCheckToday ? firstCompassCheckTimeOfNextPeriod : nextCompassCheckTime
     }
 
     public var firstCompassCheckTimeOfNextPeriod: Date {
@@ -347,28 +357,21 @@ extension CloudPreferences {
 
     public var compassCheckTime: Date {
         get {
-            access(keyPath: \.compassCheckTime)
-            let compassCheckTimeHour = self.store.int(forKey: StorageKeys.compassCheckTimeHour)
-            let compassCheckTimeMinute = self.store.int(forKey: StorageKeys.compassCheckTimeMinute)
-            return timeProvider.todayAt(hour: compassCheckTimeHour, min: compassCheckTimeMinute)
+            return timeProvider.todayAt(hour: checkSchedule.hour, min: checkSchedule.minute)
         }
         set {
             let hour = timeProvider.hour(of: newValue)
             let minute = timeProvider.minute(of: newValue)
-            let stored = compassCheckTimeComponents
-            guard hour != stored.hour || minute != stored.minute else { return }
-            withMutation(keyPath: \.compassCheckTime) {
-                store.set(hour, forKey: StorageKeys.compassCheckTimeHour)
-                store.set(minute, forKey: StorageKeys.compassCheckTimeMinute)
-            }
-            onCheckScheduleChange?()
+            guard hour != checkSchedule.hour || minute != checkSchedule.minute else { return }
+            store.set(hour, forKey: StorageKeys.compassCheckTimeHour)
+            store.set(minute, forKey: StorageKeys.compassCheckTimeMinute)
+            reloadCheckSchedule()
         }
     }
 
     public var compassCheckTimeComponents: DateComponents {
         return DateComponents(
-            calendar: timeProvider.calendar, hour: self.store.int(forKey: StorageKeys.compassCheckTimeHour),
-            minute: self.store.int(forKey: StorageKeys.compassCheckTimeMinute))
+            calendar: timeProvider.calendar, hour: checkSchedule.hour, minute: checkSchedule.minute)
     }
 
     public var longestStreak: Int {
@@ -452,7 +455,7 @@ extension CloudPreferences {
 
         let stepKey = StorageKeys.compassCheckStepIsEnabledKey(stepId)
         let defaultValue = getDefaultEnabledForStep(stepId: stepId)
-        let storedValue = store.bool(forKey: stepKey, default: defaultValue)
+        let storedValue = store.bool(forKey: stepKey) ?? defaultValue
 
         _compassCheckStepToggles[stepId] = storedValue
         return storedValue
@@ -478,23 +481,23 @@ extension CloudPreferences {
 
     public var notificationsEnabled: Bool {
         get {
-            return store.bool(forKey: StorageKeys.notificationsEnabled, default: true)
+            return checkSchedule.sendsReminders
         }
         set {
             guard newValue != notificationsEnabled else { return }
             store.set(newValue, forKey: StorageKeys.notificationsEnabled)
-            onCheckScheduleChange?()
+            reloadCheckSchedule()
         }
     }
 
     public var autoCompassCheckEnabled: Bool {
         get {
-            return store.bool(forKey: StorageKeys.autoCompassCheckEnabled, default: true)
+            return checkSchedule.opensByItself
         }
         set {
             guard newValue != autoCompassCheckEnabled else { return }
             store.set(newValue, forKey: StorageKeys.autoCompassCheckEnabled)
-            onCheckScheduleChange?()
+            reloadCheckSchedule()
         }
     }
 
@@ -591,8 +594,8 @@ public class TestPreferences: KeyValueStorage {
         externalChangeHandlers.forEach { $0() }
     }
 
-    public func int(forKey key: StorageKeys) -> Int {
-        return Int(values[key.id] ?? "0") ?? 0
+    public func int(forKey key: StorageKeys) -> Int? {
+        return values[key.id].flatMap(Int.init)
     }
 
     public func set(_ value: Int, forKey key: StorageKeys) {
@@ -607,9 +610,8 @@ public class TestPreferences: KeyValueStorage {
         values[key.id] = aString
     }
 
-    public func bool(forKey key: StorageKeys, default defaultValue: Bool) -> Bool {
-        guard let value = values[key.id] else { return defaultValue }
-        return value == "true"
+    public func bool(forKey key: StorageKeys) -> Bool? {
+        return values[key.id].map { $0 == "true" }
     }
 
     public func set(_ value: Bool, forKey key: StorageKeys) {
@@ -634,7 +636,5 @@ public func dummyPreferences() -> CloudPreferences {
     let result = CloudPreferences(store: store, timeProvider: RealTimeProvider())
     result.daysOfCompassCheck = 42
     result.lastCompassCheck = RealTimeProvider().now
-    store.set(18, forKey: StorageKeys.compassCheckTimeHour)
-    store.set(00, forKey: StorageKeys.compassCheckTimeMinute)
     return result
 }
