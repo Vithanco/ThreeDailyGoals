@@ -185,6 +185,8 @@ Plain rows in the system's grouped form. See `preview/settings.html`.
 - **A setting stays visible** as long as anything uses it. The time belongs to opening the check and to the reminder, so it doesn't hide with either.
 - **Deleting a tag asks first** and says how many tasks it comes off. An existing name merges two tags, and the button says so before.
 - **Built-in tags** can't be renamed or deleted.
+- When the system blocks something a switch needs, a row right below the switch says so in secondary text and links to the system settings. No alert.
+- **The next reminder** is shown below its switch, with the reason when today is left out. Silence would look like a fault.
 
 ### Cards
 On iPhone, in widgets and on the website. Mac and iPad use plain rows instead.

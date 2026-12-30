@@ -8,6 +8,7 @@ import Testing
 
 @testable import Three_Daily_Goals
 @testable import tdgCoreMain
+@testable import tdgCoreWidget
 
 @Suite
 @MainActor
@@ -90,17 +91,6 @@ struct TestAutoCompassCheck {
         #expect(app.uiState.showCompassCheckDialog == !isSettingsOpen)
     }
 
-    // MARK: - Changing the settings
-
-    private func makeAppWithPendingCheck(hour: Int) throws -> AppComponents {
-        let now = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: hour)))
-        let timeProvider = MockTimeProvider(fixedNow: now)
-        let app = setupApp(isTesting: true, timeProvider: timeProvider)
-        app.preferences.lastCompassCheck = timeProvider.getDate(daysPrior: 2)
-        app.preferences.compassCheckTime = timeProvider.todayAt(hour: 18, min: 0)
-        return app
-    }
-
     private func replacesTimer(in app: AppComponents, _ change: (CloudPreferences) -> Void) -> Bool {
         let outdated = Date().addingTimeInterval(3600)
         app.compassCheckManager.timer.setTimer(forWhen: outdated) {}
@@ -109,8 +99,8 @@ struct TestAutoCompassCheck {
     }
 
     @Test
-    func changingAScheduleSettingReplacesTheTimer() throws {
-        let app = try makeAppWithPendingCheck(hour: 14)
+    func changingAScheduleSettingReplacesTheTimer() {
+        let app = CheckScenario().app
 
         #expect(replacesTimer(in: app) { $0.compassCheckTime = app.timeProvider.todayAt(hour: 20, min: 0) })
         #expect(replacesTimer(in: app) { $0.notificationsEnabled = false })
@@ -118,8 +108,8 @@ struct TestAutoCompassCheck {
     }
 
     @Test
-    func settingTheSameValuesKeepsTheTimer() throws {
-        let app = try makeAppWithPendingCheck(hour: 14)
+    func settingTheSameValuesKeepsTheTimer() {
+        let app = CheckScenario().app
 
         #expect(
             !replacesTimer(in: app) {
@@ -130,28 +120,28 @@ struct TestAutoCompassCheck {
     }
 
     @Test
-    func newTimeLaterTodayOpensTheCheckToday() throws {
-        let app = try makeAppWithPendingCheck(hour: 14)
+    func newTimeLaterTodayOpensTheCheckToday() {
+        let app = CheckScenario().app
         let evening = app.timeProvider.todayAt(hour: 20, min: 0)
 
         app.preferences.compassCheckTime = evening
 
-        #expect(app.compassCheckManager.checkTimeAfterSettingsChange == evening)
+        #expect(app.compassCheckManager.nextCheckTimeWhileRunning == evening)
     }
 
     @Test
-    func newTimeThatHasPassedWaitsUntilTomorrow() throws {
-        let app = try makeAppWithPendingCheck(hour: 14)
+    func newTimeThatHasPassedWaitsUntilTomorrow() {
+        let app = CheckScenario().app
         let morning = app.timeProvider.todayAt(hour: 9, min: 0)
 
         app.preferences.compassCheckTime = morning
 
-        #expect(app.compassCheckManager.checkTimeAfterSettingsChange == app.timeProvider.addADay(morning))
+        #expect(app.compassCheckManager.nextCheckTimeWhileRunning == app.timeProvider.addADay(morning))
     }
 
     @Test
-    func viewsNoticeANewCheckTime() async throws {
-        let app = try makeAppWithPendingCheck(hour: 14)
+    func viewsNoticeANewCheckTime() async {
+        let app = CheckScenario().app
 
         await confirmation { noticed in
             withObservationTracking {
@@ -161,5 +151,145 @@ struct TestAutoCompassCheck {
             }
             app.preferences.compassCheckTime = app.timeProvider.todayAt(hour: 20, min: 0)
         }
+    }
+}
+
+@Suite("Opening the check")
+@MainActor
+struct TestOpeningTheCheck {
+    private typealias Scenario = CheckScenario
+
+    private func at(_ day: Int, _ hour: Int) -> Date { Scenario.at(day, hour) }
+
+    @Test("Given an open check, when it is finished, then the next one opens Wednesday 18:00")
+    func finished() async {
+        let scenario = Scenario()
+        await scenario.finishCheck()
+        #expect(scenario.app.compassCheckManager.nextOpening == at(Scenario.wednesday, 18))
+    }
+
+    @Test("Given it is Wednesday 10:00, when the check is finished, then the next one opens Wednesday 18:00")
+    func finishedTheMorningAfter() async {
+        let scenario = Scenario(now: at(Scenario.wednesday, 10))
+        await scenario.finishCheck()
+        #expect(scenario.app.compassCheckManager.nextOpening == at(Scenario.wednesday, 18))
+    }
+
+    @Test(
+        "Given a check time of 08:00, when the check is finished Tuesday 20:00, then the next one opens Thursday 08:00")
+    func morningCheckFinishedTheEveningBefore() async {
+        let scenario = Scenario(now: at(Scenario.tuesday, 20), checkHour: 8)
+        await scenario.finishCheck()
+        #expect(scenario.app.compassCheckManager.nextOpening == at(Scenario.thursday, 8))
+    }
+
+    @Test("Given the check opened Tuesday 18:00, when it is left unfinished, then it opens again Wednesday 18:00")
+    func leftUnfinished() async {
+        let scenario = Scenario()
+        await scenario.launch()
+        scenario.clock.now = at(Scenario.tuesday, 18)
+        scenario.app.compassCheckManager.timer.timer?.fire()
+        await scenario.settle()
+        #expect(scenario.app.compassCheckManager.nextOpening == at(Scenario.wednesday, 18))
+    }
+
+    @Test("Given notifications are denied, when the app launches, then the check still opens at 18:00")
+    func denied() async {
+        let scenario = Scenario(isAllowed: false)
+        await scenario.launch()
+        #expect(scenario.app.compassCheckManager.nextOpening == at(Scenario.tuesday, 18))
+    }
+
+    @Test("Given it is 19:00, when the user chooses \"Later\", then the check opens Wednesday 18:00")
+    func later() async {
+        let scenario = Scenario(now: at(Scenario.tuesday, 19))
+        await scenario.chooseLater()
+        #expect(scenario.app.compassCheckManager.nextOpening == at(Scenario.wednesday, 18))
+    }
+
+    @Test("Given a check due at 18:00, when the app comes to the front, then it is still due at 18:00")
+    func comingToTheFront() async {
+        let scenario = Scenario()
+        await scenario.launch()
+        scenario.clock.now = at(Scenario.tuesday, 19)
+        scenario.app.compassCheckManager.onBecomeActive()
+        await scenario.settle()
+        #expect(scenario.app.compassCheckManager.nextOpening == at(Scenario.tuesday, 18))
+    }
+
+    @Test("Given a running app, when another device changes the check time to 20:00, then the check opens at 20:00")
+    func checkTimeFromAnotherDevice() async {
+        let scenario = Scenario()
+        await scenario.launch()
+        await scenario.receiveFromAnotherDevice(20, for: .compassCheckTimeHour)
+        #expect(scenario.app.compassCheckManager.nextOpening == at(Scenario.tuesday, 20))
+    }
+
+    @Test(
+        "Given a running app, when another device changes the check time to 20:00, then the first reminder is due at 20:00"
+    )
+    func reminderTimeFromAnotherDevice() async {
+        let scenario = Scenario()
+        await scenario.launch()
+        await scenario.receiveFromAnotherDevice(20, for: .compassCheckTimeHour)
+        #expect(scenario.dailyReminderTimes.first == at(Scenario.tuesday, 20))
+    }
+
+    @Test(
+        "Given \"Later\" was chosen at 19:00, when another device changes something else, then the check still opens Wednesday 18:00"
+    )
+    func laterSurvivesOtherChanges() async {
+        let scenario = Scenario(now: at(Scenario.tuesday, 19))
+        await scenario.chooseLater()
+        await scenario.receiveFromAnotherDevice(60, for: .expiryAfter)
+        #expect(scenario.app.compassCheckManager.nextOpening == at(Scenario.wednesday, 18))
+    }
+    @Test("Given planned reminders, when another device switches them off, then none are left")
+    func remindersSwitchedOffElsewhere() async {
+        let scenario = Scenario()
+        await scenario.launch()
+        await scenario.receiveFromAnotherDevice { $0.set(false, forKey: .notificationsEnabled) }
+        #expect(scenario.center.requests.isEmpty)
+    }
+
+    @Test("Given reminders are off, when another device switches them on, then the first is due Tuesday 18:00")
+    func remindersSwitchedOnElsewhere() async {
+        let scenario = Scenario()
+        scenario.app.preferences.notificationsEnabled = false
+        await scenario.launch()
+        await scenario.receiveFromAnotherDevice { $0.set(true, forKey: .notificationsEnabled) }
+        #expect(scenario.dailyReminderTimes.first == at(Scenario.tuesday, 18))
+    }
+
+    @Test("Given a check due at 18:00, when another device switches opening off, then no check opens by itself")
+    func openingSwitchedOffElsewhere() async {
+        let scenario = Scenario()
+        await scenario.launch()
+        await scenario.receiveFromAnotherDevice { $0.set(false, forKey: .autoCompassCheckEnabled) }
+        #expect(scenario.app.compassCheckManager.nextOpening == nil)
+    }
+
+    @Test(
+        "Given the app was launched at 19:00, when another device changes something else, then the check still opens at 19:01"
+    )
+    func overdueCheckSurvivesOtherChanges() async {
+        let scenario = Scenario(now: at(Scenario.tuesday, 19))
+        await scenario.launch()
+        await scenario.receiveFromAnotherDevice(60, for: .expiryAfter)
+        #expect(scenario.app.compassCheckManager.nextOpening == Scenario.at(Scenario.tuesday, 19, 1))
+    }
+
+    @Test(
+        "Given an open check, when another device finishes it and changes the time to 20:00, then the next one opens Wednesday 20:00"
+    )
+    func finishedAndChangedElsewhere() async {
+        let scenario = Scenario()
+        await scenario.launch()
+        await scenario.receiveFromAnotherDevice {
+            $0.set(6, forKey: .daysOfCompassCheck)
+            $0.set(at(Scenario.tuesday, 14), forKey: .lastCompassCheckString)
+            $0.set(20, forKey: .compassCheckTimeHour)
+        }
+        #expect(scenario.app.compassCheckManager.nextOpening == at(Scenario.wednesday, 20))
     }
 }

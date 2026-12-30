@@ -33,11 +33,12 @@ public struct PreferencesFile: Sendable {
         }
     }
 
+    /// Leaves out values that were never set, so that `CloudPreferences` alone knows the defaults.
     static func sharedValues(of store: KeyValueStorage) -> [String: String] {
         let copy = TestPreferences()
-        for key in intKeys { copy.set(store.int(forKey: key), forKey: key) }
+        for key in intKeys { if let value = store.int(forKey: key) { copy.set(value, forKey: key) } }
         for key in stringKeys { copy.set(store.string(forKey: key), forKey: key) }
-        copy.set(store.bool(forKey: .notificationsEnabled, default: true), forKey: .notificationsEnabled)
+        if let value = store.bool(forKey: .notificationsEnabled) { copy.set(value, forKey: .notificationsEnabled) }
         return copy.values
     }
 }
@@ -62,7 +63,7 @@ public final class MirroredKeyValueStore: KeyValueStorage {
         written = values
     }
 
-    public func int(forKey key: StorageKeys) -> Int {
+    public func int(forKey key: StorageKeys) -> Int? {
         store.int(forKey: key)
     }
 
@@ -80,8 +81,8 @@ public final class MirroredKeyValueStore: KeyValueStorage {
         updateFile()
     }
 
-    public func bool(forKey key: StorageKeys, default defaultValue: Bool) -> Bool {
-        store.bool(forKey: key, default: defaultValue)
+    public func bool(forKey key: StorageKeys) -> Bool? {
+        store.bool(forKey: key)
     }
 
     public func set(_ value: Bool, forKey key: StorageKeys) {

@@ -18,6 +18,13 @@ let defaultTestDataLoader: TestDataLoader = { timeProvider in
     return createDefaultTestData(timeProvider: timeProvider)
 }
 
+// On the Mac, the scene phase doesn't tell reliably when the app comes to the front
+#if os(macOS)
+    private let didBecomeActive = NSApplication.didBecomeActiveNotification
+#else
+    private let didBecomeActive = UIApplication.didBecomeActiveNotification
+#endif
+
 @main
 struct Three_Daily_GoalsApp: App {
 
@@ -61,6 +68,9 @@ struct Three_Daily_GoalsApp: App {
                 .navigationTitle("Three Daily Goals")
                 .onDisappear {
                     terminateApp()
+                }
+                .onReceive(NotificationCenter.default.publisher(for: didBecomeActive)) { _ in
+                    appComponents.compassCheckManager.onBecomeActive()
                 }
                 .onOpenURL { url in
                     // Handle URL navigation and task creation
